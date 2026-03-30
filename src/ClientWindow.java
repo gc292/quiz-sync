@@ -13,8 +13,13 @@ import javax.swing.SwingConstants;
 
 public class ClientWindow extends JFrame {
 
+    private JLabel question;
+    private JButton[] optionsButtons;
+    private Integer selectedAnswer;
+
     private JLabel timerLabel;
     private int timeLeft = 10;
+    private javax.swing.Timer timer;
 
     public ClientWindow() {
         setTitle("IsKahoot!");
@@ -26,15 +31,24 @@ public class ClientWindow extends JFrame {
 
         JPanel leftPanel = new JPanel(new GridLayout(5, 1));
 
-        JLabel question = new JLabel("Quem ganhou o etc", SwingConstants.CENTER);
+        question = new JLabel("", SwingConstants.CENTER);
         question.setFont(new Font("SansSerif", Font.BOLD, 16));
         leftPanel.add(question);
 
-        String[] options = {"A", "B", "C", "D"};
+        optionsButtons = new JButton[4];
 
-        for (int i = 0; i < options.length; i++) {
-            JButton botao = new JButton(options[i]);
-            leftPanel.add(botao);
+        for (int i = 0; i < optionsButtons.length; i++) {
+            optionsButtons[i] = new JButton("");
+            leftPanel.add(optionsButtons[i]);
+
+            final int index = i;
+            optionsButtons[i].addActionListener(e -> {
+                selectedAnswer = index;
+
+                for (int j = 0; j < optionsButtons.length; j++) {
+                    optionsButtons[j].setEnabled(false);
+                }
+            });
         }
 
         JPanel rightPanel = new JPanel(new BorderLayout());
@@ -65,16 +79,38 @@ public class ClientWindow extends JFrame {
     }
 
     private void startTimer() {
-        javax.swing.Timer timer = new javax.swing.Timer(1000, e -> {
+        if (timer != null) {
+            timer.stop();
+        }
+
+        timer = new javax.swing.Timer(1000, e -> {
             timeLeft--;
             timerLabel.setText("Timer: " + timeLeft);
 
             if (timeLeft <= 0) {
-                ((javax.swing.Timer) e.getSource()).stop();
+                timer.stop();
                 timerLabel.setText("Tempo esgotado!");
             }
         });
 
         timer.start();
+    }
+
+    public void showQuestion(Question q) {
+        question.setText(q.question);
+        selectedAnswer = null;
+        timeLeft = 10;
+        timerLabel.setText("Timer: 10");
+
+        for (int i = 0; i < optionsButtons.length; i++) {
+            optionsButtons[i].setText(q.options[i]);
+            optionsButtons[i].setEnabled(true);
+        }
+
+        startTimer();
+    }
+
+    public Integer getSelectedAnswer() {
+        return selectedAnswer;
     }
 }
