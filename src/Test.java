@@ -46,7 +46,10 @@ void main() throws Exception {
             int simulatedAnswer = random.nextInt(4);
             gameState.registerAnswer(player, simulatedAnswer);
         }
+
         IO.println("Respostas: " + gameState.getAnswers());
+
+        boolean hasNext = gameState.hasNextQuestion();
 
         gameState.finishRound();
 
@@ -54,7 +57,7 @@ void main() throws Exception {
         IO.println("Score Team2: " + team2.getScore() + " | Last round: " + team2.getLastRoundPoints());
         IO.println("------");
 
-        running = gameState.hasNextQuestion();
+        running = hasNext;
     }
 
     IO.println("JOGO TERMINADO");
