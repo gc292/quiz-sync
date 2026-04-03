@@ -3,6 +3,11 @@
 .classpath
 .settings/
 
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
 # Java
 bin/
 *.class
