@@ -1,16 +1,6 @@
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
-
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.SwingConstants;
-
+import javax.swing.*;
+import java.awt.*;
+import java.util.List;
 public class ClientWindow extends JFrame {
 
     private JLabel question;
@@ -20,6 +10,8 @@ public class ClientWindow extends JFrame {
     private JLabel timerLabel;
     private int timeLeft = 10;
     private javax.swing.Timer timer;
+    private JTable scoreTable;
+    private javax.swing.table.DefaultTableModel tableModel;
 
     public ClientWindow() {
         setTitle("IsKahoot!");
@@ -54,15 +46,17 @@ public class ClientWindow extends JFrame {
         JPanel rightPanel = new JPanel(new BorderLayout());
         rightPanel.setPreferredSize(new Dimension(220, 300));
 
-        String[] colunas = {"Team", "Score", "Last round"};
+        String[] colunas = {"Pos", "Team", "Score", "Last round"};
 
-        Object[][] dados = {
-            {"Team1", 10, 5},
-            {"Team2", 20, 10}
+        tableModel = new javax.swing.table.DefaultTableModel(colunas, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
         };
 
-        JTable tabela = new JTable(dados, colunas);
-        JScrollPane scrollPane = new JScrollPane(tabela);
+        scoreTable = new JTable(tableModel);
+        JScrollPane scrollPane = new JScrollPane(scoreTable);
 
         timerLabel = new JLabel("Timer: 10", SwingConstants.CENTER);
         timerLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
@@ -108,6 +102,24 @@ public class ClientWindow extends JFrame {
         }
 
         startTimer();
+    }
+
+    public void updateScoreboard(List<Team> teams) {
+        tableModel.setRowCount(0);
+
+        List<Team> sortedTeams = new java.util.ArrayList<>(teams);
+        sortedTeams.sort((a, b) -> Integer.compare(b.getScore(), a.getScore()));
+
+        int pos = 1;
+        for (Team team : sortedTeams) {
+            tableModel.addRow(new Object[]{
+                    pos,
+                    team.getId(),
+                    team.getScore(),
+                    team.getLastRoundPoints()
+            });
+            pos++;
+        }
     }
 
     public Integer getSelectedAnswer() {
