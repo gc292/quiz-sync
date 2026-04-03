@@ -7,3 +7,6 @@
 ## jar file
 1. Right click on gson jar file
 2. Build Path → add to Build Path
+
+## Class Diagram
+![Class Diagram](lib/Class_Diagrams/Class_Diagram_3-4-26.png)
