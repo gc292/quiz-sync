@@ -1,4 +1,4 @@
 
-public class DealWithClient extends Thread{
+public class DealWithClient {
 
 }

@@ -49,15 +49,17 @@ void main() throws Exception {
 
         IO.println("Respostas: " + gameState.getAnswers());
 
-        boolean hasNext = gameState.hasNextQuestion();
-
         gameState.finishRound();
 
         IO.println("Score Team1: " + team1.getScore() + " | Last round: " + team1.getLastRoundPoints());
         IO.println("Score Team2: " + team2.getScore() + " | Last round: " + team2.getLastRoundPoints());
         IO.println("------");
 
-        running = hasNext;
+        if (gameState.hasNextQuestion()) {
+            gameState.nextQuestion();
+        } else {
+            running = false;
+        }
     }
 
     IO.println("JOGO TERMINADO");
