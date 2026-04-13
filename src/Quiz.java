@@ -1,6 +1,14 @@
 import java.util.List;
 
 public class Quiz {
-	public String name;
-    public List<Question> questions;
+    private String name;
+    private List<Question> questions;
+
+    public String getName() {
+        return name;
+    }
+
+    public List<Question> getQuestions() {
+        return questions;
+    }
 }
