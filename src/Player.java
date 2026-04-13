@@ -1,7 +1,7 @@
 public class Player {
 
-    private String user;
-    private Team team;
+    private final String user;
+    private final Team team;
 
     public Player(String user, Team team) {
         this.user = user;
@@ -26,11 +26,11 @@ public class Player {
         if (this == o) return true;
         if (!(o instanceof Player)) return false;
         Player player = (Player) o;
-        return user != null && user.equals(player.user);
+        return user.equals(player.user);
     }
 
     @Override
     public int hashCode() {
-        return user != null ? user.hashCode() : 0;
+        return user.hashCode();
     }
 }

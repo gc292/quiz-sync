@@ -3,13 +3,14 @@ import java.util.List;
 
 public class Team {
     private String id;
-    private List<Player> players;
+    private List<Player> teamPlayers;
     private int score;
     private int lastRoundPoints;
 
     public Team(String id) {
         this.id = id;
-        this.players = new ArrayList<>();
+        this.teamPlayers = new ArrayList<>();
+        this.score = 0;
         this.lastRoundPoints = 0;
     }
 
@@ -38,10 +39,14 @@ public class Team {
     }
 
     public void addPlayer(Player player) {
-        players.add(player);
+        teamPlayers.add(player);
     }
 
     public List<Player> getPlayers() {
-        return players;
+        return teamPlayers;
+    }
+
+    public int getNumberOfPlayers() {
+        return teamPlayers.size();
     }
 }
