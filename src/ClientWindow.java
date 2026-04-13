@@ -1,128 +1,180 @@
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.util.List;
+
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.SwingConstants;
+import javax.swing.Timer;
+import javax.swing.table.DefaultTableModel;
+
 public class ClientWindow extends JFrame {
 
-    private JLabel question;
-    private JButton[] optionsButtons;
-    private Integer selectedAnswer;
+    private static final int WINDOW_WIDTH = 900;
+    private static final int WINDOW_HEIGHT = 300;
+    private static final int SCOREBOARD_WIDTH = 220;
+    private static final int DEFAULT_TIME_LIMIT = 10;
+    private static final int MAX_OPTIONS = 4;
 
-    private JLabel timerLabel;
-    private int timeLeft = 10;
-    private javax.swing.Timer timer;
-    private JTable scoreTable;
-    private javax.swing.table.DefaultTableModel tableModel;
+    private final JLabel questionLabel;
+    private final JButton[] optionButtons;
+    private final JLabel timerLabel;
+    private final JTable scoreTable;
+    private final DefaultTableModel tableModel;
+
+    private Integer selectedAnswerIndex;
+    private int timeLeft;
+    private Timer timer;
 
     public ClientWindow() {
         setTitle("IsKahoot!");
-        setSize(900, 300);
+        setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
-
         setLayout(new BorderLayout());
 
-        JPanel leftPanel = new JPanel(new GridLayout(5, 1));
-
-        question = new JLabel("", SwingConstants.CENTER);
-        question.setFont(new Font("SansSerif", Font.BOLD, 16));
-        leftPanel.add(question);
-
-        optionsButtons = new JButton[4];
-
-        for (int i = 0; i < optionsButtons.length; i++) {
-            optionsButtons[i] = new JButton("");
-            leftPanel.add(optionsButtons[i]);
-
-            final int index = i;
-            optionsButtons[i].addActionListener(e -> {
-                selectedAnswer = index;
-
-                for (int j = 0; j < optionsButtons.length; j++) {
-                    optionsButtons[j].setEnabled(false);
-                }
-            });
-        }
-
-        JPanel rightPanel = new JPanel(new BorderLayout());
-        rightPanel.setPreferredSize(new Dimension(220, 300));
-
-        String[] colunas = {"Pos", "Team", "Score", "Last round"};
-
-        tableModel = new javax.swing.table.DefaultTableModel(colunas, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-
+        questionLabel = createQuestionLabel();
+        optionButtons = createOptionButtons();
+        timerLabel = createTimerLabel();
+        tableModel = createTableModel();
         scoreTable = new JTable(tableModel);
-        JScrollPane scrollPane = new JScrollPane(scoreTable);
 
-        timerLabel = new JLabel("Timer: 10", SwingConstants.CENTER);
-        timerLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
+        add(buildQuestionPanel(), BorderLayout.CENTER);
+        add(buildScoreboardPanel(), BorderLayout.EAST);
 
-        rightPanel.add(scrollPane, BorderLayout.CENTER);
-        rightPanel.add(timerLabel, BorderLayout.SOUTH);
-
-        add(leftPanel, BorderLayout.CENTER);
-        add(rightPanel, BorderLayout.EAST);
-
+        resetTimerDisplay();
         startTimer();
 
         setVisible(true);
     }
 
-    private void startTimer() {
-        if (timer != null) {
-            timer.stop();
+    private JLabel createQuestionLabel() {
+        JLabel label = new JLabel("", SwingConstants.CENTER);
+        label.setFont(new Font("SansSerif", Font.BOLD, 16));
+        return label;
+    }
+
+    private JButton[] createOptionButtons() {
+        JButton[] buttons = new JButton[MAX_OPTIONS];
+
+        for (int i = 0; i < buttons.length; i++) {
+            JButton button = new JButton();
+            final int answerIndex = i;
+            button.addActionListener(e -> handleAnswerSelection(answerIndex));
+            buttons[i] = button;
         }
 
-        timer = new javax.swing.Timer(1000, e -> {
+        return buttons;
+    }
+
+    private JLabel createTimerLabel() {
+        JLabel label = new JLabel("", SwingConstants.CENTER);
+        label.setFont(new Font("SansSerif", Font.BOLD, 22));
+        return label;
+    }
+
+    private DefaultTableModel createTableModel() {
+        String[] columns = {"Team", "Score", "Last round"};
+
+        return new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+    }
+
+    private JPanel buildQuestionPanel() {
+        JPanel panel = new JPanel(new GridLayout(MAX_OPTIONS + 1, 1));
+        panel.add(questionLabel);
+
+        for (JButton button : optionButtons) {
+            panel.add(button);
+        }
+
+        return panel;
+    }
+
+    private JPanel buildScoreboardPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setPreferredSize(new Dimension(SCOREBOARD_WIDTH, WINDOW_HEIGHT));
+
+        JScrollPane scrollPane = new JScrollPane(scoreTable);
+        panel.add(scrollPane, BorderLayout.CENTER);
+        panel.add(timerLabel, BorderLayout.SOUTH);
+
+        return panel;
+    }
+
+    private void handleAnswerSelection(int answerIndex) {
+        selectedAnswerIndex = answerIndex;
+        disableOptionButtons();
+    }
+
+    private void disableOptionButtons() {
+        for (JButton button : optionButtons) {
+            button.setEnabled(false);
+        }
+    }
+
+
+    private void resetTimerDisplay() {
+        timeLeft = DEFAULT_TIME_LIMIT;
+        timerLabel.setText("Timer: " + timeLeft);
+    }
+
+    private void startTimer() {
+        stopTimer();
+
+        timer = new Timer(1000, e -> {
             timeLeft--;
             timerLabel.setText("Timer: " + timeLeft);
 
             if (timeLeft <= 0) {
-                timer.stop();
+                stopTimer();
                 timerLabel.setText("Tempo esgotado!");
+                disableOptionButtons();
             }
         });
 
         timer.start();
     }
 
-    public void showQuestion(Question q) {
-        question.setText(q.question);
-        selectedAnswer = null;
-        timeLeft = 10;
-        timerLabel.setText("Timer: 10");
+    private void stopTimer() {
+        if (timer != null && timer.isRunning()) {
+            timer.stop();
+        }
+    }
 
-        for (int i = 0; i < optionsButtons.length; i++) {
-            optionsButtons[i].setText(q.options[i]);
-            optionsButtons[i].setEnabled(true);
+    public void showQuestion(Question question) {
+        selectedAnswerIndex = null;
+        questionLabel.setText(question.getQuestion());
+
+        String[] options = question.getOptions();
+        for (int i = 0; i < optionButtons.length; i++) {
+            optionButtons[i].setText(options[i]);
+            optionButtons[i].setEnabled(true);
         }
 
+        resetTimerDisplay();
         startTimer();
     }
 
     public void updateScoreboard(List<Team> teams) {
         tableModel.setRowCount(0);
 
-        List<Team> sortedTeams = new java.util.ArrayList<>(teams);
-        sortedTeams.sort((a, b) -> Integer.compare(b.getScore(), a.getScore()));
-
-        int pos = 1;
-        for (Team team : sortedTeams) {
-            tableModel.addRow(new Object[]{
-                    pos,
-                    team.getId(),
-                    team.getScore(),
-                    team.getLastRoundPoints()
-            });
-            pos++;
+        for (Team team : teams) {
+            tableModel.addRow(new Object[]{team.getId(), team.getScore(), team.getLastRoundPoints()});
         }
     }
 
-    public Integer getSelectedAnswer() {
-        return selectedAnswer;
+    public Integer getSelectedAnswerIndex() {
+        return selectedAnswerIndex;
     }
 }
