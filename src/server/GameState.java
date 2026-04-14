@@ -1,7 +1,15 @@
+package server;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import client.ClientWindow;
+import model.Player;
+import model.Question;
+import model.QuestionType;
+import model.Quiz;
+import model.Team;
 
 public class GameState {
 

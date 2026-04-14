@@ -1,6 +1,9 @@
+package parser;
+import java.io.FileReader;
+
 import com.google.gson.Gson;
 
-import java.io.FileReader;
+import model.Quiz;
 
 public class JsonParser {
 
