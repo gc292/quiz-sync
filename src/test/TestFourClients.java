@@ -6,7 +6,7 @@ import client.Client;
 
 public class TestFourClients {
 
-    public static void main(String[] args) throws Exception {
+    static void main(String[] args) throws Exception {
         Random random = new Random();
 
         String suffix = String.valueOf(random.nextInt(10000));
@@ -21,11 +21,11 @@ public class TestFourClients {
         new Thread(() -> {
             try {
                 Client client = new Client(
-                    "localhost",
-                    2424,
-                    "JOGO1",
-                    team,
-                    username
+                        "localhost",
+                        2424,
+                        "JOGO1",
+                        team,
+                        username
                 );
 
                 client.connect();

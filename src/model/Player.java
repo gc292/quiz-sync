@@ -1,21 +1,6 @@
 package model;
-public class Player {
 
-    private final String user;
-    private final Team team;
-
-    public Player(String user, Team team) {
-        this.user = user;
-        this.team = team;
-    }
-
-    public String getUser() {
-        return user;
-    }
-
-    public Team getTeam() {
-        return team;
-    }
+public record Player(String user, Team team) {
 
     @Override
     public String toString() {
@@ -25,12 +10,11 @@ public class Player {
     @Override
     public boolean equals(Object o) {
         if (this == o) {
-			return true;
-		}
-        if (!(o instanceof Player)) {
-			return false;
-		}
-        Player player = (Player) o;
+            return true;
+        }
+        if (!(o instanceof Player player)) {
+            return false;
+        }
         return user.equals(player.user);
     }
 

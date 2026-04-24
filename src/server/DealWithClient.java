@@ -9,8 +9,8 @@ import messages.LoginResponse;
 
 public class DealWithClient implements Runnable {
 
-    private Socket socket;
-    private Server server;
+    private final Socket socket;
+    private final Server server;
 
     private ObjectInputStream in;
     private ObjectOutputStream out;
@@ -54,9 +54,9 @@ public class DealWithClient implements Runnable {
     private boolean processLogin() throws Exception {
         LoginMessage login = (LoginMessage) in.readObject();
 
-        username = login.getUsername();
+        username = login.username();
 
-        GameState game = server.getGame(login.getGame());
+        GameState game = server.getGame(login.game());
 
         if (game == null) {
             send(new LoginResponse(false, "Jogo não existe"));
@@ -68,7 +68,7 @@ public class DealWithClient implements Runnable {
             return false;
         }
 
-        if (!game.addPlayer(username, login.getTeam())) {
+        if (!game.addPlayer(username, login.team())) {
             server.removeUsername(username);
             send(new LoginResponse(false, "Jogo cheio ou equipa cheia"));
             return false;

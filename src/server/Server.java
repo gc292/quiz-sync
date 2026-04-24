@@ -11,8 +11,8 @@ public class Server {
 
     private final int PORT = 2424;
 
-    private Map<String, GameState> games = new HashMap<>();
-    private Set<String> usernames = new HashSet<>();
+    private final Map<String, GameState> games = new HashMap<>();
+    private final Set<String> usernames = new HashSet<>();
 
     public void start() throws Exception {
 
@@ -27,7 +27,7 @@ public class Server {
             System.out.println("Novo cliente ligado.");
 
             DealWithClient dwc =
-                new DealWithClient(clientSocket, this);
+                    new DealWithClient(clientSocket, this);
 
             new Thread(dwc).start();
         }

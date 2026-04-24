@@ -2,7 +2,7 @@ package client;
 
 public class ClientMain {
 
-	public static void main(String[] args) throws Exception {
+	static void main(String[] args) throws Exception {
 	    if (args.length != 5) {
 	        System.out.println("Uso: java client.ClientMain IP PORT Jogo Equipa Username");
 	        return;
