@@ -9,11 +9,10 @@ import model.Team;
 
 public class GameState {
 
-    private Quiz quiz;
+    private final Quiz quiz;
+    private final PlayerRegistry playerRegistry;
+    private final AnswerRegistry answerRegistry;
     private int currentQuestionIndex;
-
-    private PlayerRegistry playerRegistry;
-    private AnswerRegistry answerRegistry;
 
     public GameState(int maxTeams, int playersPerTeam) {
         this.quiz = null;
@@ -43,8 +42,8 @@ public class GameState {
 
     public boolean hasNextQuestion() {
         return quiz != null &&
-               quiz.getQuestions() != null &&
-               currentQuestionIndex + 1 < quiz.getQuestions().size();
+                quiz.getQuestions() != null &&
+                currentQuestionIndex + 1 < quiz.getQuestions().size();
     }
 
     public void nextQuestion() {

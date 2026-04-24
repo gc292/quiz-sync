@@ -11,7 +11,7 @@ import model.Team;
 
 public class TestGUI {
 
-    public static void main(String[] args) throws Exception {
+    static void main(String[] args) throws Exception {
         SwingUtilities.invokeLater(() -> {
             try {
                 ClientWindow window = new ClientWindow();

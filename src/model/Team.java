@@ -1,10 +1,11 @@
 package model;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public class Team {
-    private String id;
-    private List<Player> teamPlayers;
+    private final String id;
+    private final List<Player> teamPlayers;
     private int score;
     private int lastRoundPoints;
 

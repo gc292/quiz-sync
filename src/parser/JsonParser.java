@@ -1,4 +1,5 @@
 package parser;
+
 import java.io.FileReader;
 
 import com.google.gson.Gson;

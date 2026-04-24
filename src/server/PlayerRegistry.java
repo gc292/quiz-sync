@@ -8,11 +8,11 @@ import model.Team;
 
 public class PlayerRegistry {
 
-    private List<Player> players = new ArrayList<>();
-    private List<Team> teams = new ArrayList<>();
+    private final List<Player> players = new ArrayList<>();
+    private final List<Team> teams = new ArrayList<>();
 
-    private int maxTeams;
-    private int playersPerTeam;
+    private final int maxTeams;
+    private final int playersPerTeam;
 
     public PlayerRegistry(int maxTeams, int playersPerTeam) {
         this.maxTeams = maxTeams;

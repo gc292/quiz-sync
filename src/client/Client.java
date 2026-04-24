@@ -9,12 +9,12 @@ import messages.LoginResponse;
 
 public class Client {
 
-    private String ip;
-    private int port;
+    private final String ip;
+    private final int port;
 
-    private String game;
-    private String team;
-    private String username;
+    private final String game;
+    private final String team;
+    private final String username;
 
     private ObjectOutputStream out;
     private ObjectInputStream in;
@@ -44,6 +44,6 @@ public class Client {
 
         LoginResponse response = (LoginResponse) in.readObject();
 
-        System.out.println(response.getMessage());
+        System.out.println(response.message());
     }
 }

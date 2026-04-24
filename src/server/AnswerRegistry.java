@@ -8,7 +8,7 @@ import model.Question;
 
 public class AnswerRegistry {
 
-    private Map<Player, Integer> currentAnswers = new HashMap<>();
+    private final Map<Player, Integer> currentAnswers = new HashMap<>();
 
     public synchronized boolean registerAnswer(Player player, int answer, Question question) {
         if (player == null || question == null) {
