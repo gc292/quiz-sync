@@ -1,13 +1,9 @@
 package server;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
-import client.ClientWindow;
+import java.util.List;
+
 import model.Player;
 import model.Question;
-import model.QuestionType;
 import model.Quiz;
 import model.Team;
 
@@ -15,27 +11,34 @@ public class GameState {
 
     private Quiz quiz;
     private int currentQuestionIndex;
-    private ClientWindow window;
 
-    private List<Player> players;
-    private List<Team> teams;
-    private Map<Player, Integer> currentAnswers;
+    private PlayerRegistry playerRegistry;
+    private AnswerRegistry answerRegistry;
 
-    public GameState(Quiz quiz, ClientWindow window, List<Player> players, List<Team> teams) {
-        this.quiz = quiz;
-        this.window = window;
-        this.players = players;
-        this.teams = teams;
+    public GameState(int maxTeams, int playersPerTeam) {
+        this.quiz = null;
         this.currentQuestionIndex = 0;
-        this.currentAnswers = new HashMap<>();
+        this.playerRegistry = new PlayerRegistry(maxTeams, playersPerTeam);
+        this.answerRegistry = new AnswerRegistry();
     }
 
-    public void showCurrentQuestion() {
-        if (quiz == null || quiz.getQuestions() == null || quiz.getQuestions().isEmpty()) {
-            return;
-        }
+    public GameState(int maxTeams, int playersPerTeam, Quiz quiz) {
+        this.quiz = quiz;
+        this.currentQuestionIndex = 0;
+        this.playerRegistry = new PlayerRegistry(maxTeams, playersPerTeam);
+        this.answerRegistry = new AnswerRegistry();
+    }
 
-        window.showQuestion(quiz.getQuestions().get(currentQuestionIndex));
+    public synchronized boolean addPlayer(String username, String teamId) {
+        return playerRegistry.addPlayer(username, teamId);
+    }
+
+    public synchronized boolean isFull() {
+        return playerRegistry.isFull();
+    }
+
+    public synchronized boolean registerAnswer(Player player, int answer) {
+        return answerRegistry.registerAnswer(player, answer, getCurrentQuestion());
     }
 
     public boolean hasNextQuestion() {
@@ -47,98 +50,23 @@ public class GameState {
     public void nextQuestion() {
         if (hasNextQuestion()) {
             currentQuestionIndex++;
-            currentAnswers.clear();
-            showCurrentQuestion();
+            answerRegistry.clear();
         }
     }
 
-    public void registerAnswer(Player player, int answer) {
-        if (player == null || quiz == null || quiz.getQuestions() == null) {
-            return;
+    public Question getCurrentQuestion() {
+        if (quiz == null || quiz.getQuestions() == null || quiz.getQuestions().isEmpty()) {
+            return null;
         }
 
-        if (currentQuestionIndex < 0 || currentQuestionIndex >= quiz.getQuestions().size()) {
-            return;
-        }
-
-        Question question = quiz.getQuestions().get(currentQuestionIndex);
-
-        if (answer >= 0 &&
-            answer < question.getOptions().length &&
-            !currentAnswers.containsKey(player)) {
-            currentAnswers.put(player, answer);
-        }
-    }
-
-    public void calculatePoints() {
-        Question question = quiz.getQuestions().get(currentQuestionIndex);
-
-        for (Team team : teams) {
-            team.resetLastRoundPoints();
-        }
-
-        if (getCurrentQuestionType() == QuestionType.INDIVIDUAL) {
-            calculateIndividualPoints(question);
-        } else {
-            calculateTeamPoints(question);
-        }
-    }
-
-    private void calculateIndividualPoints(Question question) {
-        for (Map.Entry<Player, Integer> entry : currentAnswers.entrySet()) {
-            Player player = entry.getKey();
-            Integer answer = entry.getValue();
-
-            if (answer != null && answer == question.getCorrect()) {
-                addPoints(player.getTeam(), question.getPoints());
-            }
-        }
-    }
-
-    private void calculateTeamPoints(Question question) {
-        for (Team team : teams) {
-            List<Player> teamPlayers = team.getPlayers();
-            int correctAnswers = 0;
-
-            for (Player player : teamPlayers) {
-                Integer answer = currentAnswers.get(player);
-
-                if (answer != null && answer == question.getCorrect()) {
-                    correctAnswers++;
-                }
-            }
-
-            if (!teamPlayers.isEmpty() && correctAnswers == teamPlayers.size()) {
-                addPoints(team, question.getPoints() * 2);
-            } else if (correctAnswers > 0) {
-                addPoints(team, question.getPoints());
-            }
-        }
-    }
-
-    private void addPoints(Team team, int points) {
-        team.addScore(points);
-        team.addLastRoundPoints(points);
-    }
-
-    public void finishRound() {
-        calculatePoints();
-        window.updateScoreboard(teams);
-    }
-
-    public Map<Player, Integer> getAnswers() {
-        return new HashMap<>(currentAnswers);
+        return quiz.getQuestions().get(currentQuestionIndex);
     }
 
     public List<Player> getPlayers() {
-        return new ArrayList<>(players);
+        return playerRegistry.getPlayers();
     }
 
     public List<Team> getTeams() {
-        return new ArrayList<>(teams);
-    }
-
-    public QuestionType getCurrentQuestionType() {
-        return currentQuestionIndex % 2 == 0 ? QuestionType.INDIVIDUAL : QuestionType.TEAM;
+        return playerRegistry.getTeams();
     }
 }
