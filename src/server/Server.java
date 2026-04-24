@@ -1,31 +1,51 @@
 package server;
 
-import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 public class Server {
-	
-	Map<String, GameState> games;
 
-	private int port;
-	
-	public Server (int port) {
-		this.port = port;
-	}
-	
-	public void start() throws IOException {
-		
-		ServerSocket serversocket = new ServerSocket(port);
-		System.out.println("Server running on port: " + port);
-		
-		while (true) {
-			Socket socket = serversocket.accept();
-			System.out.println("Client Connected");
-			
-			
-		}
-	}
-}	
+    private final int PORT = 2424;
 
+    private Map<String, GameState> games = new HashMap<>();
+    private Set<String> usernames = new HashSet<>();
+
+    public void start() throws Exception {
+
+        ServerSocket serverSocket = new ServerSocket(PORT);
+
+        System.out.println("Servidor ligado na porta " + PORT);
+
+        while (true) {
+
+            Socket clientSocket = serverSocket.accept();
+
+            System.out.println("Novo cliente ligado.");
+
+            DealWithClient dwc =
+                new DealWithClient(clientSocket, this);
+
+            new Thread(dwc).start();
+        }
+    }
+
+    public synchronized void addGame(String code, GameState game) {
+        games.put(code, game);
+    }
+
+    public synchronized GameState getGame(String code) {
+        return games.get(code);
+    }
+
+    public synchronized boolean addUsername(String username) {
+        return usernames.add(username);
+    }
+
+    public synchronized void removeUsername(String username) {
+        usernames.remove(username);
+    }
+}

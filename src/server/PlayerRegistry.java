@@ -1,0 +1,71 @@
+package server;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import model.Player;
+import model.Team;
+
+public class PlayerRegistry {
+
+    private List<Player> players = new ArrayList<>();
+    private List<Team> teams = new ArrayList<>();
+
+    private int maxTeams;
+    private int playersPerTeam;
+
+    public PlayerRegistry(int maxTeams, int playersPerTeam) {
+        this.maxTeams = maxTeams;
+        this.playersPerTeam = playersPerTeam;
+    }
+
+    public synchronized boolean addPlayer(String username, String teamId) {
+        if (isFull()) {
+            return false;
+        }
+
+        Team team = findTeam(teamId);
+
+        if (team == null) {
+            if (teams.size() >= maxTeams) {
+                return false;
+            }
+
+            team = new Team(teamId);
+            teams.add(team);
+        }
+
+        if (team.getNumberOfPlayers() >= playersPerTeam) {
+            return false;
+        }
+
+        Player player = new Player(username, team);
+
+        players.add(player);
+        team.addPlayer(player);
+
+        return true;
+    }
+
+    private Team findTeam(String teamId) {
+        for (Team team : teams) {
+            if (team.getId().equals(teamId)) {
+                return team;
+            }
+        }
+
+        return null;
+    }
+
+    public synchronized boolean isFull() {
+        return players.size() >= maxTeams * playersPerTeam;
+    }
+
+    public synchronized List<Player> getPlayers() {
+        return new ArrayList<>(players);
+    }
+
+    public synchronized List<Team> getTeams() {
+        return new ArrayList<>(teams);
+    }
+}

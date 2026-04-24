@@ -1,20 +1,49 @@
 package client;
-import java.io.DataInputStream;
-import java.io.DataOutputStream;
-import java.io.IOException;
+
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.net.Socket;
+
+import messages.LoginMessage;
+import messages.LoginResponse;
 
 public class Client {
 
-	private Socket socket = null;
-	private DataInputStream in = null;
-	private DataOutputStream out = null;
-	
-	public Client(String addr, int port) {
-		try {
-			socket = new Socket(addr, port);
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
-	}
+    private String ip;
+    private int port;
+
+    private String game;
+    private String team;
+    private String username;
+
+    private ObjectOutputStream out;
+    private ObjectInputStream in;
+
+    public Client(String ip, int port, String game, String team, String username) {
+
+        this.ip = ip;
+        this.port = port;
+        this.game = game;
+        this.team = team;
+        this.username = username;
+    }
+
+    public void connect() throws Exception {
+
+        Socket socket = new Socket(ip, port);
+
+        out = new ObjectOutputStream(socket.getOutputStream());
+        out.flush();
+
+        in = new ObjectInputStream(socket.getInputStream());
+
+        LoginMessage login = new LoginMessage(game, team, username);
+
+        out.writeObject(login);
+        out.flush();
+
+        LoginResponse response = (LoginResponse) in.readObject();
+
+        System.out.println(response.getMessage());
+    }
 }

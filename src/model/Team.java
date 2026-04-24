@@ -44,7 +44,7 @@ public class Team {
     }
 
     public List<Player> getPlayers() {
-        return teamPlayers;
+        return new ArrayList<>(teamPlayers);
     }
 
     public int getNumberOfPlayers() {
