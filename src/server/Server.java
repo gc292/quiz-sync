@@ -33,6 +33,20 @@ public class Server {
         }
     }
 
+    public synchronized void tryStartGame(String gameCode) {
+        GameState game = games.get(gameCode);
+
+        if (game == null) return;
+
+        if (game.isFull() && !game.isRunning()) {
+            game.setRunning(true);
+
+            GameHandler handler = new GameHandler(game);
+            handler.start();
+        }
+
+    }
+
     public synchronized void addGame(String code, GameState game) {
         games.put(code, game);
     }

@@ -1,11 +1,14 @@
 package client;
 
+import messages.LoginMessage;
+import messages.LoginResponse;
+import messages.QuestionMessage;
+import messages.QuestionResponse;
+
+import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-
-import messages.LoginMessage;
-import messages.LoginResponse;
 
 public class Client {
 
@@ -18,9 +21,9 @@ public class Client {
 
     private ObjectOutputStream out;
     private ObjectInputStream in;
+    private ClientWindow window;
 
     public Client(String ip, int port, String game, String team, String username) {
-
         this.ip = ip;
         this.port = port;
         this.game = game;
@@ -29,7 +32,6 @@ public class Client {
     }
 
     public void connect() throws Exception {
-
         Socket socket = new Socket(ip, port);
 
         out = new ObjectOutputStream(socket.getOutputStream());
@@ -37,13 +39,37 @@ public class Client {
 
         in = new ObjectInputStream(socket.getInputStream());
 
+        sendLogin();
+
+        LoginResponse response = (LoginResponse) in.readObject();
+        System.out.println(response.message());
+
+        if (response.accepted()) {
+            window = new ClientWindow(this);
+            waitForMessages();
+        }
+    }
+
+    private void sendLogin() throws Exception {
         LoginMessage login = new LoginMessage(game, team, username);
 
         out.writeObject(login);
         out.flush();
+    }
 
-        LoginResponse response = (LoginResponse) in.readObject();
+    private void waitForMessages() throws Exception {
+        while (true) {
+            Object msg = in.readObject();
 
-        System.out.println(response.message());
+            if (msg instanceof QuestionMessage q) {
+                window.showQuestion(q);
+            }
+        }
+    }
+
+    public synchronized void sendAnswer(int AnswerIndex) throws IOException {
+        QuestionResponse answer = new QuestionResponse(AnswerIndex);
+        out.writeObject(answer);
+        out.flush();
     }
 }
