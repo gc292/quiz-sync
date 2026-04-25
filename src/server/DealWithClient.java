@@ -1,11 +1,13 @@
 package server;
 
+import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 
 import messages.LoginMessage;
 import messages.LoginResponse;
+import messages.QuestionResponse;
 
 public class DealWithClient implements Runnable {
 
@@ -16,7 +18,8 @@ public class DealWithClient implements Runnable {
     private ObjectOutputStream out;
 
     private String username;
-    private boolean loggedIn = false;
+    private GameState game;
+    private boolean loggedIn;
 
     public DealWithClient(Socket socket, Server server) {
         this.socket = socket;
@@ -36,18 +39,13 @@ public class DealWithClient implements Runnable {
             e.printStackTrace();
 
         } finally {
-            if (loggedIn) {
-                server.removeUsername(username);
-            }
-
-            closeConnection();
+            cleanup();
         }
     }
 
-    private void openStreams() throws Exception {
+    private void openStreams() throws IOException {
         out = new ObjectOutputStream(socket.getOutputStream());
         out.flush();
-
         in = new ObjectInputStream(socket.getInputStream());
     }
 
@@ -55,8 +53,7 @@ public class DealWithClient implements Runnable {
         LoginMessage login = (LoginMessage) in.readObject();
 
         username = login.username();
-
-        GameState game = server.getGame(login.game());
+        game = server.getGame(login.game());
 
         if (game == null) {
             send(new LoginResponse(false, "Jogo não existe"));
@@ -75,7 +72,10 @@ public class DealWithClient implements Runnable {
         }
 
         loggedIn = true;
+        game.addClient(this);
+
         send(new LoginResponse(true, "Ligação aceite"));
+        server.tryStartGame(login.game());
 
         return true;
     }
@@ -84,22 +84,29 @@ public class DealWithClient implements Runnable {
         while (!socket.isClosed()) {
             Object msg = in.readObject();
 
-            // Futuro:
-            // if (msg instanceof AnswerMessage) {
-            //     tratar resposta
-            // }
+            if (msg instanceof QuestionResponse answer) {
+                System.out.println(answer);
+            }
         }
     }
 
-    private void send(Object obj) throws Exception {
+    public synchronized void send(Object obj) throws IOException {
         out.writeObject(obj);
         out.flush();
     }
 
-    private void closeConnection() {
+    private void cleanup() {
+        if (loggedIn) {
+            server.removeUsername(username);
+
+            if (game != null) {
+                game.removeClient(this);
+            }
+        }
+
         try {
             socket.close();
-        } catch (Exception ignored) {
+        } catch (IOException ignored) {
         }
     }
 }
