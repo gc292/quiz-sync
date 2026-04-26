@@ -15,7 +15,7 @@ public class AnswerRegistry {
             return false;
         }
 
-        if (answer < 0 || answer >= question.getOptions().length) {
+        if (answer < 0 || answer >= question.options().length) {
             return false;
         }
 

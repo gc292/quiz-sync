@@ -5,7 +5,9 @@ import model.Question;
 import model.Quiz;
 import model.Team;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class GameState {
 
@@ -42,6 +44,10 @@ public class GameState {
         return playerRegistry.isFull();
     }
 
+    public Player getPlayer(String user) {
+        return playerRegistry.getPlayer(user);
+    }
+
     public List<Player> getPlayers() {
         return playerRegistry.getPlayers();
     }
@@ -70,20 +76,24 @@ public class GameState {
         return answerRegistry.registerAnswer(player, answer, getCurrentQuestion());
     }
 
+    public synchronized Map<Player, Integer> getAnswers() {
+        return answerRegistry.getAnswers();
+    }
+
     // Questions
 
     public Question getCurrentQuestion() {
-        if (quiz == null || quiz.getQuestions() == null || quiz.getQuestions().isEmpty()) {
+        if (quiz == null || quiz.questions() == null || quiz.questions().isEmpty()) {
             return null;
         }
 
-        return quiz.getQuestions().get(currentQuestionIndex);
+        return quiz.questions().get(currentQuestionIndex);
     }
 
     public boolean hasNextQuestion() {
         return quiz != null
-                && quiz.getQuestions() != null
-                && currentQuestionIndex + 1 < quiz.getQuestions().size();
+                && quiz.questions() != null
+                && currentQuestionIndex + 1 < quiz.questions().size();
     }
 
     public void nextQuestion() {
@@ -91,6 +101,10 @@ public class GameState {
             currentQuestionIndex++;
             answerRegistry.clear();
         }
+    }
+
+    public int getCurrentQuestionIndex() {
+        return currentQuestionIndex;
     }
 
     // Game status
@@ -102,4 +116,6 @@ public class GameState {
     public void setRunning(boolean running) {
         this.running = running;
     }
+
+
 }

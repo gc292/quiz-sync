@@ -192,8 +192,8 @@ public class ClientWindow extends JFrame {
         for (Team team : teams) {
             tableModel.addRow(new Object[]{
                     team.getId(),
-                    team.getScore(),
-                    team.getLastRoundPoints()
+                    team.getTotalPoints(),
+                    team.getRoundPoints()
             });
         }
     }

@@ -61,6 +61,15 @@ public class PlayerRegistry {
         return players.size() >= maxTeams * playersPerTeam;
     }
 
+    public synchronized Player getPlayer(String user) {
+        for (Player player: players) {
+            if (player.user().equals(user)) {
+                return player;
+            }
+        }
+        return null;
+    }
+
     public synchronized List<Player> getPlayers() {
         return new ArrayList<>(players);
     }

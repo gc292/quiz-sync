@@ -4,51 +4,44 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Team {
+
     private final String id;
-    private final List<Player> teamPlayers;
-    private int score;
-    private int lastRoundPoints;
+    private final List<Player> players;
+
+    private int totalPoints;
+    private int roundPoints;
 
     public Team(String id) {
         this.id = id;
-        this.teamPlayers = new ArrayList<>();
-        this.score = 0;
-        this.lastRoundPoints = 0;
+        this.players = new ArrayList<>();
     }
 
     public String getId() {
         return id;
     }
 
-    public int getScore() {
-        return score;
+    public int getTotalPoints() {
+        return totalPoints;
     }
 
-    public int getLastRoundPoints() {
-        return lastRoundPoints;
+    public int getRoundPoints() {
+        return roundPoints;
     }
 
-    public void resetLastRoundPoints() {
-        this.lastRoundPoints = 0;
-    }
-
-    public void addLastRoundPoints(int points) {
-        this.lastRoundPoints += points;
-    }
-
-    public void addScore(int points) {
-        this.score += points;
+    public void awardPoints(int points) {
+        this.roundPoints = points;
+        this.totalPoints += points;
     }
 
     public void addPlayer(Player player) {
-        teamPlayers.add(player);
+        players.add(player);
     }
 
     public List<Player> getPlayers() {
-        return new ArrayList<>(teamPlayers);
+        return new ArrayList<>(players);
     }
 
     public int getNumberOfPlayers() {
-        return teamPlayers.size();
+        return players.size();
     }
 }

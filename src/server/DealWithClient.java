@@ -84,8 +84,8 @@ public class DealWithClient implements Runnable {
         while (!socket.isClosed()) {
             Object msg = in.readObject();
 
-            if (msg instanceof QuestionResponse answer) {
-                System.out.println(answer);
+            if (msg instanceof QuestionResponse(int answerIndex)) {
+                game.registerAnswer(game.getPlayer(username), answerIndex);
             }
         }
     }
