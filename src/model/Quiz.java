@@ -2,15 +2,8 @@ package model;
 
 import java.util.List;
 
-public class Quiz {
-    private String name;
-    private List<Question> questions;
+public record Quiz(String name, List<Question> questions) {
 
-    public String getName() {
-        return name;
-    }
+    private static final long serialVersionUID = 1L;
 
-    public List<Question> getQuestions() {
-        return questions;
-    }
 }
