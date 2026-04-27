@@ -1,24 +1,14 @@
 package client;
 
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.Font;
-import java.awt.GridLayout;
+import messages.QuestionMessage;
+import messages.ScoreboardMessage;
+import model.Team;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
 import java.io.IOException;
 import java.util.List;
-
-import javax.swing.JButton;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
-import javax.swing.SwingConstants;
-import javax.swing.Timer;
-import javax.swing.table.DefaultTableModel;
-
-import messages.QuestionMessage;
-import model.Team;
 
 public class ClientWindow extends JFrame {
 
@@ -186,15 +176,11 @@ public class ClientWindow extends JFrame {
         startTimer();
     }
 
-    public void updateScoreboard(List<Team> teams) {
+    public void updateScoreboard(ScoreboardMessage scoreboard) {
         tableModel.setRowCount(0);
 
-        for (Team team : teams) {
-            tableModel.addRow(new Object[]{
-                    team.getId(),
-                    team.getTotalPoints(),
-                    team.getRoundPoints()
-            });
+        for (ScoreboardMessage.Row row : scoreboard.rows()) {
+            tableModel.addRow(new Object[]{row.teamId(), row.totalPoints(), row.roundPoints() });
         }
     }
 

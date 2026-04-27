@@ -4,7 +4,7 @@ import client.Client;
 
 public class TestFourClients {
 
-    public static void main(String[] args) throws Exception {
+    static void main(String[] args) throws Exception {
         String ip = "localhost";
         int port = 2424;
         String game = "JOGO1";

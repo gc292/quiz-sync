@@ -9,7 +9,7 @@ import java.util.Set;
 
 public class Server {
 
-    private final int PORT = 2424;
+    private static final int PORT = 2424;
 
     private final Map<String, GameState> games = new HashMap<>();
     private final Set<String> usernames = new HashSet<>();
