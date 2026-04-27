@@ -1,9 +1,12 @@
 package server;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import messages.QuestionMessage;
+import messages.ScoreboardMessage;
 import model.Player;
 import model.Question;
 import model.QuestionType;
@@ -37,11 +40,9 @@ public class GameHandler extends Thread {
 
                 calculatePoints(question);
 
-                if (game.hasNextQuestion()) {
-                    game.nextQuestion();
-                } else {
-                    break;
-                }
+                sendScoreBoard();
+
+                game.nextQuestion();
             }
 
         } catch (InterruptedException e) {
@@ -127,5 +128,14 @@ public class GameHandler extends Thread {
         }
 
         return QuestionType.TEAM;
+    }
+
+    private void sendScoreBoard() {
+        List<ScoreboardMessage.Row> rows = new ArrayList<>();
+
+        for (Team team : game.getTeams()) {
+            rows.add(new ScoreboardMessage.Row(team.getId(), team.getTotalPoints(), team.getRoundPoints()));
+        }
+        game.broadcast(new ScoreboardMessage(rows));
     }
 }

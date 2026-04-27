@@ -5,7 +5,6 @@ import model.Question;
 import model.Quiz;
 import model.Team;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -72,8 +71,8 @@ public class GameState {
 
     // Answers
 
-    public boolean registerAnswer(Player player, int answer) {
-        return answerRegistry.registerAnswer(player, answer, getCurrentQuestion());
+    public void registerAnswer(Player player, int answer) {
+        answerRegistry.registerAnswer(player, answer, getCurrentQuestion());
     }
 
     public synchronized Map<Player, Integer> getAnswers() {

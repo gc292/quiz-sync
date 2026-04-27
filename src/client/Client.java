@@ -1,9 +1,6 @@
 package client;
 
-import messages.LoginMessage;
-import messages.LoginResponse;
-import messages.QuestionMessage;
-import messages.QuestionResponse;
+import messages.*;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -61,8 +58,12 @@ public class Client {
         while (true) {
             Object msg = in.readObject();
 
-            if (msg instanceof QuestionMessage q) {
-                window.showQuestion(q);
+            if (msg instanceof QuestionMessage o) {
+                window.showQuestion(o);
+            }
+
+            if (msg instanceof ScoreboardMessage o) {
+                window.updateScoreboard(o);
             }
         }
     }
