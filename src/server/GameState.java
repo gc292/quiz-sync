@@ -19,16 +19,20 @@ public class GameState {
     private int currentQuestionIndex;
     private boolean running;
 
-    public GameState(int maxTeams, int playersPerTeam) {
-        this(maxTeams, playersPerTeam, null);
-    }
+    private final int numberOfTeams;
+    private final int playersPerTeam;
+    private final int numberOfQuestions;
 
-    public GameState(int maxTeams, int playersPerTeam, Quiz quiz) {
+    public GameState(int numberOfTeams, int playersPerTeam, Quiz quiz) {
         this.quiz = quiz;
         this.currentQuestionIndex = 0;
         this.running = false;
 
-        this.playerRegistry = new PlayerRegistry(maxTeams, playersPerTeam);
+        this.numberOfTeams = numberOfTeams;
+        this.playersPerTeam = playersPerTeam;
+        this.numberOfQuestions = quiz.size();
+
+        this.playerRegistry = new PlayerRegistry(numberOfTeams, playersPerTeam);
         this.clientRegistry = new ClientRegistry();
         this.answerRegistry = new AnswerRegistry();
     }
@@ -43,8 +47,8 @@ public class GameState {
         return playerRegistry.isFull();
     }
 
-    public Player getPlayer(String user) {
-        return playerRegistry.getPlayer(user);
+    public Player getPlayer(String username) {
+        return playerRegistry.getPlayer(username);
     }
 
     public List<Player> getPlayers() {
@@ -53,6 +57,10 @@ public class GameState {
 
     public List<Team> getTeams() {
         return playerRegistry.getTeams();
+    }
+
+    public int getConnectedPlayers() {
+        return playerRegistry.getPlayers().size();
     }
 
     // Clients
@@ -75,31 +83,27 @@ public class GameState {
         answerRegistry.registerAnswer(player, answer, getCurrentQuestion());
     }
 
-    public synchronized Map<Player, Integer> getAnswers() {
+    public Map<Player, Integer> getAnswers() {
         return answerRegistry.getAnswers();
+    }
+
+    public void clearAnswers() {
+        answerRegistry.clear();
     }
 
     // Questions
 
     public Question getCurrentQuestion() {
-        if (quiz == null || quiz.questions() == null || quiz.questions().isEmpty()) {
+        if (currentQuestionIndex >= quiz.questions().size()) {
             return null;
         }
 
         return quiz.questions().get(currentQuestionIndex);
     }
 
-    public boolean hasNextQuestion() {
-        return quiz != null
-                && quiz.questions() != null
-                && currentQuestionIndex + 1 < quiz.questions().size();
-    }
-
     public void nextQuestion() {
-        if (hasNextQuestion()) {
-            currentQuestionIndex++;
-            answerRegistry.clear();
-        }
+        currentQuestionIndex++;
+        answerRegistry.clear();
     }
 
     public int getCurrentQuestionIndex() {
@@ -116,5 +120,15 @@ public class GameState {
         this.running = running;
     }
 
+    // Info
 
+    @Override
+    public String toString() {
+        return "Equipas: " + numberOfTeams
+                + " | Jogadores/equipa: " + playersPerTeam
+                + " | Ligados: " + getConnectedPlayers()
+                + " | Perguntas: " + numberOfQuestions
+                + " | Pergunta atual: " + currentQuestionIndex
+                + " | Running: " + running;
+    }
 }
