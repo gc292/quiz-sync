@@ -1,13 +1,15 @@
 package server;
 
+import messages.LoginMessage;
+import messages.LoginResponse;
+import messages.QuestionResponse;
+
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-
-import messages.LoginMessage;
-import messages.LoginResponse;
-import messages.QuestionResponse;
+import java.net.SocketException;
 
 public class DealWithClient implements Runnable {
 
@@ -24,6 +26,7 @@ public class DealWithClient implements Runnable {
     public DealWithClient(Socket socket, Server server) {
         this.socket = socket;
         this.server = server;
+        this.loggedIn = false;
     }
 
     @Override
@@ -32,11 +35,14 @@ public class DealWithClient implements Runnable {
             openStreams();
 
             if (processLogin()) {
-                waitForMessages();
+                listenForMessages();
             }
 
+        } catch (SocketException | EOFException e) {
+            System.out.println("Cliente desligou-se.");
+
         } catch (Exception e) {
-            e.printStackTrace();
+            System.out.println("Erro no cliente: " + e.getMessage());
 
         } finally {
             cleanup();
@@ -46,14 +52,20 @@ public class DealWithClient implements Runnable {
     private void openStreams() throws IOException {
         out = new ObjectOutputStream(socket.getOutputStream());
         out.flush();
+
         in = new ObjectInputStream(socket.getInputStream());
     }
 
-    private boolean processLogin() throws Exception {
-        LoginMessage login = (LoginMessage) in.readObject();
+    private boolean processLogin() throws IOException, ClassNotFoundException {
+        Object message = in.readObject();
 
-        username = login.username();
-        game = server.getGame(login.game());
+        if (!(message instanceof LoginMessage(String game1, String team, String username1))) {
+            send(new LoginResponse(false, "Primeira mensagem tem de ser LoginMessage"));
+            return false;
+        }
+
+        username = username1;
+        game = server.getGame(game1);
 
         if (game == null) {
             send(new LoginResponse(false, "Jogo não existe"));
@@ -65,7 +77,7 @@ public class DealWithClient implements Runnable {
             return false;
         }
 
-        if (!game.addPlayer(username, login.team())) {
+        if (!game.addPlayer(username, team)) {
             server.removeUsername(username);
             send(new LoginResponse(false, "Jogo cheio ou equipa cheia"));
             return false;
@@ -75,23 +87,35 @@ public class DealWithClient implements Runnable {
         game.addClient(this);
 
         send(new LoginResponse(true, "Ligação aceite"));
-        server.tryStartGame(login.game());
+
+        server.tryStartGame(game1);
 
         return true;
     }
 
-    private void waitForMessages() throws Exception {
+    private void listenForMessages() throws IOException, ClassNotFoundException {
         while (!socket.isClosed()) {
-            Object msg = in.readObject();
-
-            if (msg instanceof QuestionResponse(int answerIndex)) {
-                game.registerAnswer(game.getPlayer(username), answerIndex);
-            }
+            Object message = in.readObject();
+            handleMessage(message);
         }
     }
 
-    public synchronized void send(Object obj) throws IOException {
-        out.writeObject(obj);
+    private void handleMessage(Object message) {
+        if (message instanceof QuestionResponse response) {
+            handleQuestionResponse(response);
+        }
+    }
+
+    private void handleQuestionResponse(QuestionResponse response) {
+        if (!loggedIn || game == null) {
+            return;
+        }
+
+        game.registerAnswer(game.getPlayer(username), response.answerIndex());
+    }
+
+    public synchronized void send(Object object) throws IOException {
+        out.writeObject(object);
         out.flush();
     }
 
@@ -104,6 +128,10 @@ public class DealWithClient implements Runnable {
             }
         }
 
+        closeSocket();
+    }
+
+    private void closeSocket() {
         try {
             socket.close();
         } catch (IOException ignored) {

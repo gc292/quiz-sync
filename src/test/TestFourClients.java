@@ -2,25 +2,33 @@ package test;
 
 import client.Client;
 
+import static config.Constants.SERVER_IP;
+import static config.Constants.SERVER_PORT;
+
 public class TestFourClients {
 
-    static void main(String[] args) throws Exception {
-        String ip = "localhost";
-        int port = 2424;
-        String game = "JOGO1";
+    private static final String GAME_CODE = "IJOU43";
 
-        new Thread(() -> connect(ip, port, game, "A", "Ana")).start();
-        new Thread(() -> connect(ip, port, game, "A", "Bruno")).start();
-        new Thread(() -> connect(ip, port, game, "B", "Carlos")).start();
-        new Thread(() -> connect(ip, port, game, "B", "Diana")).start();
+    static void main(String[] args) {
+
+        connect("Ana", "A");
+        connect("Bruno", "A");
+
+        connect("Carlos", "B");
+        connect("Diana", "B");
     }
 
-    private static void connect(String ip, int port, String game, String team, String username) {
-        try {
-            Client client = new Client(ip, port, game, team, username);
-            client.connect();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+    private static void connect(String username, String team) {
+
+        new Thread(() -> {
+            try {
+                Client client = new Client(SERVER_IP, SERVER_PORT, GAME_CODE, team, username);
+
+                client.connect();
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
     }
 }

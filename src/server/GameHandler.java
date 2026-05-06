@@ -1,10 +1,5 @@
 package server;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import messages.QuestionMessage;
 import messages.ScoreboardMessage;
 import model.Player;
@@ -12,9 +7,14 @@ import model.Question;
 import model.QuestionType;
 import model.Team;
 
-public class GameHandler extends Thread {
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-    private static final int ROUND_DURATION_SECONDS = 15;
+import static config.Constants.ROUND_DURATION_SECONDS;
+
+public class GameHandler extends Thread {
 
     private final GameState game;
 
@@ -28,19 +28,13 @@ public class GameHandler extends Thread {
             while (game.getCurrentQuestion() != null) {
                 Question question = game.getCurrentQuestion();
 
-                QuestionMessage message = new QuestionMessage(
-                        question.question(),
-                        question.options(),
-                        ROUND_DURATION_SECONDS
-                );
-
-                game.broadcast(message);
+                game.clearAnswers();
+                sendQuestion(question);
 
                 Thread.sleep(ROUND_DURATION_SECONDS * 1000L);
 
                 calculatePoints(question);
-
-                sendScoreBoard();
+                sendScoreboard();
 
                 game.nextQuestion();
             }
@@ -53,10 +47,14 @@ public class GameHandler extends Thread {
         }
     }
 
+    private void sendQuestion(Question question) {
+        game.broadcast(new QuestionMessage(question.question(), question.options(), ROUND_DURATION_SECONDS));
+    }
+
     private void calculatePoints(Question question) {
         Map<Player, Integer> answers = game.getAnswers();
 
-        if (questionType() == QuestionType.INDIVIDUAL) {
+        if (getQuestionType() == QuestionType.INDIVIDUAL) {
             calculateIndividualPoints(answers, question);
         } else {
             calculateTeamPoints(answers, question);
@@ -64,25 +62,20 @@ public class GameHandler extends Thread {
     }
 
     private void calculateIndividualPoints(Map<Player, Integer> answers, Question question) {
-        Map<Team, Integer> teamRoundPoints = new HashMap<>();
+        Map<Team, Integer> roundPoints = new HashMap<>();
 
         for (Map.Entry<Player, Integer> entry : answers.entrySet()) {
-            Player player = entry.getKey();
-            int answer = entry.getValue();
-
-            if (answer == question.correct()) {
-                Team team = player.team();
-
-                int currentPoints = teamRoundPoints.getOrDefault(team, 0);
-                teamRoundPoints.put(team, currentPoints + question.points());
+            if (entry.getValue() == question.correct()) {
+                Team team = entry.getKey().team();
+                roundPoints.put(team, roundPoints.getOrDefault(team, 0) + question.points());
             }
         }
 
-        applyRoundPoints(teamRoundPoints);
+        applyRoundPoints(roundPoints);
     }
 
     private void calculateTeamPoints(Map<Player, Integer> answers, Question question) {
-        Map<Team, Integer> teamRoundPoints = new HashMap<>();
+        Map<Team, Integer> roundPoints = new HashMap<>();
 
         for (Team team : game.getTeams()) {
             boolean hasAnswer = false;
@@ -103,39 +96,37 @@ public class GameHandler extends Thread {
                 }
             }
 
-            if (!hasAnswer) {
-                teamRoundPoints.put(team, 0);
-            } else if (allCorrect) {
-                teamRoundPoints.put(team, question.points() * 2);
-            } else {
-                teamRoundPoints.put(team, question.points());
+            int points = 0;
+
+            if (hasAnswer && allCorrect) {
+                points = question.points() * 2;
+            } else if (hasAnswer) {
+                points = question.points();
             }
+
+            roundPoints.put(team, points);
         }
 
-        applyRoundPoints(teamRoundPoints);
+        applyRoundPoints(roundPoints);
     }
 
-    private void applyRoundPoints(Map<Team, Integer> teamRoundPoints) {
+    private void applyRoundPoints(Map<Team, Integer> roundPoints) {
         for (Team team : game.getTeams()) {
-            int points = teamRoundPoints.getOrDefault(team, 0);
-            team.awardPoints(points);
+            team.awardPoints(roundPoints.getOrDefault(team, 0));
         }
     }
 
-    private QuestionType questionType() {
-        if (game.getCurrentQuestionIndex() % 2 == 0) {
-            return QuestionType.INDIVIDUAL;
-        }
-
-        return QuestionType.TEAM;
+    private QuestionType getQuestionType() {
+        return game.getCurrentQuestionIndex() % 2 == 0 ? QuestionType.INDIVIDUAL : QuestionType.TEAM;
     }
 
-    private void sendScoreBoard() {
+    private void sendScoreboard() {
         List<ScoreboardMessage.Row> rows = new ArrayList<>();
 
         for (Team team : game.getTeams()) {
             rows.add(new ScoreboardMessage.Row(team.getId(), team.getTotalPoints(), team.getRoundPoints()));
         }
+
         game.broadcast(new ScoreboardMessage(rows));
     }
 }
