@@ -1,14 +1,15 @@
-package test;
-
 import client.Client;
 
-public class TestDuplicateUsername {
+public class TestTeamFull {
 
     static void main(String[] args) throws Exception {
         startClient("Bruno", "1");
-        Thread.sleep(500);
+        Thread.sleep(300);
 
-        startClient("Bruno", "2");
+        startClient("Ana", "1");
+        Thread.sleep(300);
+
+        startClient("Extra", "1");
     }
 
     private static void startClient(String username, String team) {

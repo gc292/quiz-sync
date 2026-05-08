@@ -8,6 +8,13 @@
 *.iml
 out/
 
+# Maven
+target/
+
 # Java
 bin/
 *.class
+
+# OS
+.DS_Store
+Thumbs.db
