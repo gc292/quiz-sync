@@ -1,5 +1,6 @@
 package model;
 
-public record Question(String question, int correct, int points, String[] options) {
+import java.util.List;
 
+public record Question(String question, int correct, int points, List<String> options) {
 }

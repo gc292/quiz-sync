@@ -2,12 +2,17 @@ package client;
 
 import messages.*;
 
+import javax.swing.JOptionPane;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.util.logging.Logger;
 
 public class Client {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(Client.class.getName());
 
     private final String ip;
     private final int port;
@@ -16,8 +21,10 @@ public class Client {
     private final String team;
     private final String username;
 
+    private Socket socket;
     private ObjectOutputStream out;
     private ObjectInputStream in;
+
     private ClientWindow window;
 
     public Client(String ip, int port, String game, String team, String username) {
@@ -28,49 +35,85 @@ public class Client {
         this.username = username;
     }
 
-    public void connect() throws Exception {
-        Socket socket = new Socket(ip, port);
+    public void connect() throws IOException, ClassNotFoundException {
+        try {
+            openConnection();
+            sendLogin();
+
+            LoginResponse response = readLoginResponse();
+
+            if (!response.accepted()) {
+                JOptionPane.showMessageDialog(null, response.message());
+                return;
+            }
+
+            window = new ClientWindow(this);
+            waitForMessages();
+
+        } finally {
+            closeConnection();
+        }
+    }
+
+    private void openConnection() throws IOException {
+        socket = new Socket(ip, port);
 
         out = new ObjectOutputStream(socket.getOutputStream());
         out.flush();
 
         in = new ObjectInputStream(socket.getInputStream());
-
-        sendLogin();
-
-        LoginResponse response = (LoginResponse) in.readObject();
-        System.out.println(response.message());
-
-        if (response.accepted()) {
-            window = new ClientWindow(this);
-            waitForMessages();
-        }
     }
 
-    private void sendLogin() throws Exception {
-        LoginMessage login = new LoginMessage(game, team, username);
-
-        out.writeObject(login);
+    private void sendLogin() throws IOException {
+        out.writeObject(new LoginMessage(game, team, username));
         out.flush();
     }
 
-    private void waitForMessages() throws Exception {
-        while (true) {
-            Object msg = in.readObject();
+    private LoginResponse readLoginResponse()
+            throws IOException, ClassNotFoundException {
 
-            if (msg instanceof QuestionMessage o) {
-                window.showQuestion(o);
-            }
+        return (LoginResponse) in.readObject();
+    }
 
-            if (msg instanceof ScoreboardMessage o) {
-                window.updateScoreboard(o);
-            }
+    private void waitForMessages()
+            throws IOException, ClassNotFoundException {
+
+        while (!socket.isClosed()) {
+            Object message = in.readObject();
+            handleMessage(message);
         }
     }
 
-    public synchronized void sendAnswer(int AnswerIndex) throws IOException {
-        QuestionResponse answer = new QuestionResponse(AnswerIndex);
-        out.writeObject(answer);
+    private void handleMessage(Object message) {
+        if (message instanceof QuestionMessage questionMessage) {
+            window.showQuestion(questionMessage);
+
+        } else if (message instanceof ScoreboardMessage scoreboardMessage) {
+            window.updateScoreboard(scoreboardMessage);
+        }
+    }
+
+    public synchronized void sendAnswer(int answerIndex) throws IOException {
+        out.writeObject(new QuestionResponse(answerIndex));
         out.flush();
+    }
+
+    private void closeConnection() {
+        try {
+            if (in != null) {
+                in.close();
+            }
+
+            if (out != null) {
+                out.close();
+            }
+
+            if (socket != null) {
+                socket.close();
+            }
+
+        } catch (IOException _) {
+            LOGGER.fine("Erro ignorado ao fechar ligação do cliente.");
+        }
     }
 }

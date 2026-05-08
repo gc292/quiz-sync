@@ -2,6 +2,7 @@ package server;
 
 import java.util.Scanner;
 
+@SuppressWarnings("java:S106")
 public class ServerTUI extends Thread {
 
     private final Server server;
@@ -33,6 +34,7 @@ public class ServerTUI extends Thread {
 
         try {
             switch (command) {
+
                 case "new":
                     createGame(parts);
                     break;
@@ -59,7 +61,11 @@ public class ServerTUI extends Thread {
 
     private void createGame(String[] parts) {
         if (parts.length != 4) {
-            System.out.println("Uso: new <numEquipas> <jogadoresPorEquipa> <numPerguntas>");
+            System.out.println(
+                    "Uso: new <numEquipas> "
+                            + "<jogadoresPorEquipa> "
+                            + "<numPerguntas>"
+            );
             return;
         }
 
@@ -73,12 +79,18 @@ public class ServerTUI extends Thread {
                 numberOfQuestions
         );
 
-        System.out.println("Jogo criado com código: " + gameCode);
+        System.out.println(
+                "Jogo criado com código: " + gameCode
+        );
     }
 
     private void printHelp() {
         System.out.println("Comandos disponíveis:");
-        System.out.println("  new <numEquipas> <jogadoresPorEquipa> <numPerguntas>");
+        System.out.println(
+                "  new <numEquipas> "
+                        + "<jogadoresPorEquipa> "
+                        + "<numPerguntas>"
+        );
         System.out.println("  list");
         System.out.println("  quit");
     }

@@ -1,18 +1,22 @@
 package parser;
 
-import java.io.FileReader;
-
 import com.google.gson.Gson;
-
 import model.Quiz;
 
-public class JsonParser {
+import java.io.FileReader;
+import java.io.IOException;
+import java.io.Reader;
 
-    public static Quiz parse(String path) throws Exception {
+public final class JsonParser {
+
+    private JsonParser() {
+    }
+
+    public static Quiz parse(String path) throws IOException {
         Gson gson = new Gson();
-        FileReader reader = new FileReader(path);
-        Quiz quiz = gson.fromJson(reader, Quiz.class);
-        reader.close();
-        return quiz;
+
+        try (Reader reader = new FileReader(path)) {
+            return gson.fromJson(reader, Quiz.class);
+        }
     }
 }

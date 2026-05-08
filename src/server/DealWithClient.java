@@ -10,8 +10,12 @@ import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.net.SocketException;
+import java.util.logging.Logger;
 
 public class DealWithClient implements Runnable {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(DealWithClient.class.getName());
 
     private final Socket socket;
     private final Server server;
@@ -38,11 +42,11 @@ public class DealWithClient implements Runnable {
                 listenForMessages();
             }
 
-        } catch (SocketException | EOFException e) {
-            System.out.println("Cliente desligou-se.");
+        } catch (SocketException | EOFException _) {
+            LOGGER.info("Cliente desligou-se.");
 
-        } catch (Exception e) {
-            System.out.println("Erro no cliente: " + e.getMessage());
+        } catch (IOException | ClassNotFoundException exception) {
+            LOGGER.warning("Erro no cliente: " + exception.getMessage());
 
         } finally {
             cleanup();
@@ -59,13 +63,13 @@ public class DealWithClient implements Runnable {
     private boolean processLogin() throws IOException, ClassNotFoundException {
         Object message = in.readObject();
 
-        if (!(message instanceof LoginMessage(String game1, String team, String username1))) {
+        if (!(message instanceof LoginMessage(String gameCode, String team, String requestedUsername))) {
             send(new LoginResponse(false, "Primeira mensagem tem de ser LoginMessage"));
             return false;
         }
 
-        username = username1;
-        game = server.getGame(game1);
+        username = requestedUsername;
+        game = server.getGame(gameCode);
 
         if (game == null) {
             send(new LoginResponse(false, "Jogo não existe"));
@@ -88,7 +92,7 @@ public class DealWithClient implements Runnable {
 
         send(new LoginResponse(true, "Ligação aceite"));
 
-        server.tryStartGame(game1);
+        server.tryStartGame(gameCode);
 
         return true;
     }
@@ -134,7 +138,8 @@ public class DealWithClient implements Runnable {
     private void closeSocket() {
         try {
             socket.close();
-        } catch (IOException ignored) {
+        } catch (IOException _) {
+            LOGGER.fine("Socket já estava fechado ou não foi possível fechar.");
         }
     }
 }
