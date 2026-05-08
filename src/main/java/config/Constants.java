@@ -22,7 +22,7 @@ public final class Constants {
 
     // Quiz
 
-    public static final String QUIZ_PATH = "lib/data/quizzes.json";
+    public static final String QUIZ_PATH = "src/main/resources/quizzes.json";
     public static final int MAX_OPTIONS = 4;
 
     // GUI

@@ -3,11 +3,7 @@ package server;
 import concurrency.ModifiedCountdownLatch;
 import messages.QuestionMessage;
 import messages.ScoreboardMessage;
-import model.Player;
-import model.PlayerAnswer;
-import model.Question;
-import model.QuestionType;
-import model.Team;
+import model.*;
 
 import java.util.ArrayList;
 import java.util.HashMap;

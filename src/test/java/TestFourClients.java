@@ -5,7 +5,7 @@ import static config.Constants.SERVER_PORT;
 
 public class TestFourClients {
 
-    private static final String GAME_CODE = "IQGTFK";
+    private static final String GAME_CODE = "XG5BT7";
 
     static void main(String[] args) {
 

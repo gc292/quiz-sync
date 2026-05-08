@@ -11,8 +11,7 @@ import java.util.logging.Logger;
 
 public class Client {
 
-    private static final Logger LOGGER =
-            Logger.getLogger(Client.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(Client.class.getName());
 
     private final String ip;
     private final int port;
@@ -69,14 +68,12 @@ public class Client {
         out.flush();
     }
 
-    private LoginResponse readLoginResponse()
-            throws IOException, ClassNotFoundException {
+    private LoginResponse readLoginResponse() throws IOException, ClassNotFoundException {
 
         return (LoginResponse) in.readObject();
     }
 
-    private void waitForMessages()
-            throws IOException, ClassNotFoundException {
+    private void waitForMessages() throws IOException, ClassNotFoundException {
 
         while (!socket.isClosed()) {
             Object message = in.readObject();
@@ -86,10 +83,10 @@ public class Client {
 
     private void handleMessage(Object message) {
         if (message instanceof QuestionMessage questionMessage) {
-            window.showQuestion(questionMessage);
+            SwingUtilities.invokeLater(() -> window.showQuestion(questionMessage));
 
         } else if (message instanceof ScoreboardMessage scoreboardMessage) {
-            window.updateScoreboard(scoreboardMessage);
+            SwingUtilities.invokeLater(() -> window.updateScoreboard(scoreboardMessage));
         }
     }
 
