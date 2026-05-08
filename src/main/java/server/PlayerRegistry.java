@@ -1,10 +1,10 @@
 package server;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import model.Player;
 import model.Team;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class PlayerRegistry {
 
@@ -62,7 +62,7 @@ public class PlayerRegistry {
     }
 
     public synchronized Player getPlayer(String user) {
-        for (Player player: players) {
+        for (Player player : players) {
             if (player.user().equals(user)) {
                 return player;
             }

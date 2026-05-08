@@ -1,11 +1,7 @@
 package server;
 
 import concurrency.ModifiedCountdownLatch;
-import model.Player;
-import model.PlayerAnswer;
-import model.Question;
-import model.Quiz;
-import model.Team;
+import model.*;
 
 import java.util.List;
 import java.util.Map;
@@ -84,12 +80,12 @@ public class GameState {
 
     // Latch
 
-    public synchronized void setLatch(ModifiedCountdownLatch latch) {
-        this.latch = latch;
-    }
-
     public synchronized ModifiedCountdownLatch getLatch() {
         return latch;
+    }
+
+    public synchronized void setLatch(ModifiedCountdownLatch latch) {
+        this.latch = latch;
     }
 
     // Answers
