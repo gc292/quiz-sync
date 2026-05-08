@@ -7,12 +7,17 @@ import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
 import java.io.IOException;
+import java.io.Serial;
+import java.util.List;
 
 import static config.Constants.*;
 
 public class ClientWindow extends JFrame {
 
-    private final Client client;
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    private final transient Client client;
 
     private final JLabel questionLabel;
     private final JButton[] optionButtons;
@@ -40,7 +45,7 @@ public class ClientWindow extends JFrame {
     private void setupWindow() {
         setTitle("IsKahoot!");
         setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
@@ -66,7 +71,8 @@ public class ClientWindow extends JFrame {
             button.setEnabled(false);
 
             final int answerIndex = i;
-            button.addActionListener(e -> sendAnswer(answerIndex));
+
+            button.addActionListener(_ -> sendAnswer(answerIndex));
 
             buttons[i] = button;
         }
@@ -84,6 +90,10 @@ public class ClientWindow extends JFrame {
         String[] columns = {"Team", "Score", "Last round"};
 
         return new DefaultTableModel(columns, 0) {
+
+            @Serial
+            private static final long serialVersionUID = 1L;
+
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -118,7 +128,7 @@ public class ClientWindow extends JFrame {
 
         try {
             client.sendAnswer(answerIndex);
-        } catch (IOException e) {
+        } catch (IOException _) {
             JOptionPane.showMessageDialog(this, "Erro ao enviar resposta.");
         }
     }
@@ -137,7 +147,7 @@ public class ClientWindow extends JFrame {
     private void startTimer() {
         stopTimer();
 
-        timer = new Timer(1000, e -> {
+        timer = new Timer(1000, _ -> {
             timeLeft--;
             timerLabel.setText("Timer: " + timeLeft);
 
@@ -160,12 +170,12 @@ public class ClientWindow extends JFrame {
     public void showQuestion(QuestionMessage question) {
         questionLabel.setText(question.question());
 
-        String[] options = question.options();
+        List<String> options = question.options();
 
         for (int i = 0; i < MAX_OPTIONS; i++) {
-            boolean hasOption = i < options.length;
+            boolean hasOption = options != null && i < options.size();
 
-            optionButtons[i].setText(hasOption ? options[i] : "");
+            optionButtons[i].setText(hasOption ? options.get(i) : "");
             optionButtons[i].setEnabled(hasOption);
         }
 

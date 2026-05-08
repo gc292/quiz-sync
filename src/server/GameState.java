@@ -1,6 +1,8 @@
 package server;
 
+import concurrency.ModifiedCountdownLatch;
 import model.Player;
+import model.PlayerAnswer;
 import model.Question;
 import model.Quiz;
 import model.Team;
@@ -16,17 +18,17 @@ public class GameState {
     private final ClientRegistry clientRegistry;
     private final AnswerRegistry answerRegistry;
 
-    private int currentQuestionIndex;
-    private boolean running;
-
     private final int numberOfTeams;
     private final int playersPerTeam;
     private final int numberOfQuestions;
 
+    private ModifiedCountdownLatch latch;
+
+    private int currentQuestionIndex;
+    private boolean running;
+
     public GameState(int numberOfTeams, int playersPerTeam, Quiz quiz) {
         this.quiz = quiz;
-        this.currentQuestionIndex = 0;
-        this.running = false;
 
         this.numberOfTeams = numberOfTeams;
         this.playersPerTeam = playersPerTeam;
@@ -35,16 +37,15 @@ public class GameState {
         this.playerRegistry = new PlayerRegistry(numberOfTeams, playersPerTeam);
         this.clientRegistry = new ClientRegistry();
         this.answerRegistry = new AnswerRegistry();
+
+        this.currentQuestionIndex = 0;
+        this.running = false;
     }
 
     // Players
 
     public boolean addPlayer(String username, String teamId) {
         return playerRegistry.addPlayer(username, teamId);
-    }
-
-    public boolean isFull() {
-        return playerRegistry.isFull();
     }
 
     public Player getPlayer(String username) {
@@ -59,8 +60,12 @@ public class GameState {
         return playerRegistry.getTeams();
     }
 
+    public boolean isFull() {
+        return playerRegistry.isFull();
+    }
+
     public int getConnectedPlayers() {
-        return playerRegistry.getPlayers().size();
+        return getPlayers().size();
     }
 
     // Clients
@@ -77,13 +82,36 @@ public class GameState {
         clientRegistry.broadcast(message);
     }
 
+    // Latch
+
+    public synchronized void setLatch(ModifiedCountdownLatch latch) {
+        this.latch = latch;
+    }
+
+    public synchronized ModifiedCountdownLatch getLatch() {
+        return latch;
+    }
+
     // Answers
 
     public void registerAnswer(Player player, int answer) {
-        answerRegistry.registerAnswer(player, answer, getCurrentQuestion());
+        ModifiedCountdownLatch currentLatch = getLatch();
+
+        if (currentLatch == null) {
+            return;
+        }
+
+        int factor = currentLatch.countdown();
+
+        answerRegistry.registerAnswer(
+                player,
+                answer,
+                getCurrentQuestion(),
+                factor
+        );
     }
 
-    public Map<Player, Integer> getAnswers() {
+    public Map<Player, PlayerAnswer> getAnswers() {
         return answerRegistry.getAnswers();
     }
 
@@ -103,7 +131,7 @@ public class GameState {
 
     public void nextQuestion() {
         currentQuestionIndex++;
-        answerRegistry.clear();
+        clearAnswers();
     }
 
     public int getCurrentQuestionIndex() {

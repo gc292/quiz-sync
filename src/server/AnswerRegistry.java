@@ -1,33 +1,34 @@
 package server;
 
+import model.Player;
+import model.PlayerAnswer;
+import model.Question;
+
 import java.util.HashMap;
 import java.util.Map;
 
-import model.Player;
-import model.Question;
-
 public class AnswerRegistry {
 
-    private final Map<Player, Integer> currentAnswers = new HashMap<>();
+    private final Map<Player, PlayerAnswer> currentAnswers = new HashMap<>();
 
-    public synchronized boolean registerAnswer(Player player, int answer, Question question) {
+    public synchronized void registerAnswer(Player player, int answer, Question question, int factor) {
+
         if (player == null || question == null) {
-            return false;
+            return;
         }
 
-        if (answer < 0 || answer >= question.options().length) {
-            return false;
+        if (answer < 0 || answer >= question.options().size()) {
+            return;
         }
 
         if (currentAnswers.containsKey(player)) {
-            return false;
+            return;
         }
 
-        currentAnswers.put(player, answer);
-        return true;
+        currentAnswers.put(player, new PlayerAnswer(answer, factor));
     }
 
-    public synchronized Map<Player, Integer> getAnswers() {
+    public synchronized Map<Player, PlayerAnswer> getAnswers() {
         return new HashMap<>(currentAnswers);
     }
 

@@ -2,6 +2,7 @@ package server;
 
 import model.Quiz;
 
+import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.HashMap;
@@ -9,10 +10,14 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.logging.Logger;
 
 import static config.Constants.*;
 
 public class Server {
+
+    private static final Logger LOGGER =
+            Logger.getLogger(Server.class.getName());
 
     private final Map<String, GameState> games;
     private final Set<String> usernames;
@@ -28,10 +33,10 @@ public class Server {
         this.running = true;
     }
 
-    public void start() throws Exception {
+    public void start() throws IOException {
         serverSocket = new ServerSocket(SERVER_PORT);
 
-        System.out.println("Servidor ligado na porta " + SERVER_PORT);
+        LOGGER.info("Servidor ligado na porta " + SERVER_PORT);
 
         new ServerTUI(this).start();
 
@@ -39,32 +44,52 @@ public class Server {
             try {
                 Socket clientSocket = serverSocket.accept();
 
-                System.out.println("Novo cliente ligado.");
+                LOGGER.info("Novo cliente ligado.");
 
-                DealWithClient client = new DealWithClient(clientSocket, this);
+                DealWithClient client =
+                        new DealWithClient(clientSocket, this);
+
                 new Thread(client).start();
 
-            } catch (Exception e) {
+            } catch (IOException e) {
                 if (isRunning()) {
-                    System.out.println("Erro ao aceitar cliente: " + e.getMessage());
+                    LOGGER.warning(
+                            "Erro ao aceitar cliente: "
+                                    + e.getMessage()
+                    );
                 }
             }
         }
 
-        System.out.println("Servidor terminado.");
+        LOGGER.info("Servidor terminado.");
     }
 
     // Games
 
-    public synchronized String addGame(int numberOfTeams, int playersPerTeam, int numberOfQuestions) {
+    public synchronized String addGame(
+            int numberOfTeams,
+            int playersPerTeam,
+            int numberOfQuestions
+    ) {
 
-        validateGameConfig(numberOfTeams, playersPerTeam, numberOfQuestions);
+        validateGameConfig(
+                numberOfTeams,
+                playersPerTeam,
+                numberOfQuestions
+        );
 
         String gameCode = generateUniqueCode();
 
-        Quiz selectedQuiz = new Quiz(quiz.name(), quiz.questions().subList(0, numberOfQuestions));
+        Quiz selectedQuiz = new Quiz(
+                quiz.name(),
+                quiz.questions().subList(0, numberOfQuestions)
+        );
 
-        GameState game = new GameState(numberOfTeams, playersPerTeam, selectedQuiz);
+        GameState game = new GameState(
+                numberOfTeams,
+                playersPerTeam,
+                selectedQuiz
+        );
 
         games.put(gameCode, game);
 
@@ -91,6 +116,7 @@ public class Server {
     }
 
     public synchronized void listGames() {
+
         if (games.isEmpty()) {
             System.out.println("Não existem jogos.");
             return;
@@ -99,7 +125,13 @@ public class Server {
         System.out.println("\n=== Jogos ===");
 
         for (Map.Entry<String, GameState> entry : games.entrySet()) {
-            System.out.println("Código: " + entry.getKey() + " | " + entry.getValue());
+
+            System.out.println(
+                    "Código: "
+                            + entry.getKey()
+                            + " | "
+                            + entry.getValue()
+            );
         }
 
         System.out.println();
@@ -128,37 +160,59 @@ public class Server {
             if (serverSocket != null) {
                 serverSocket.close();
             }
-        } catch (Exception e) {
-            System.out.println("Erro ao fechar servidor: " + e.getMessage());
+
+        } catch (IOException e) {
+            LOGGER.warning(
+                    "Erro ao fechar servidor: "
+                            + e.getMessage()
+            );
         }
     }
 
     // Validation
 
-    private void validateGameConfig(int numberOfTeams, int playersPerTeam, int numberOfQuestions) {
+    private void validateGameConfig(
+            int numberOfTeams,
+            int playersPerTeam,
+            int numberOfQuestions
+    ) {
 
         if (numberOfTeams <= 0) {
-            throw new IllegalArgumentException("Número de equipas tem de ser maior que zero.");
+            throw new IllegalArgumentException(
+                    "Número de equipas tem de ser maior que zero."
+            );
         }
 
         if (numberOfTeams > MAX_TEAMS) {
-            throw new IllegalArgumentException("Número máximo de equipas: " + MAX_TEAMS);
+            throw new IllegalArgumentException(
+                    "Número máximo de equipas: " + MAX_TEAMS
+            );
         }
 
         if (playersPerTeam <= 0) {
-            throw new IllegalArgumentException("Jogadores por equipa tem de ser maior que zero.");
+            throw new IllegalArgumentException(
+                    "Jogadores por equipa tem de ser maior que zero."
+            );
         }
 
         if (playersPerTeam > MAX_PLAYERS_PER_TEAM) {
-            throw new IllegalArgumentException("Máximo de jogadores por equipa: " + MAX_PLAYERS_PER_TEAM);
+            throw new IllegalArgumentException(
+                    "Máximo de jogadores por equipa: "
+                            + MAX_PLAYERS_PER_TEAM
+            );
         }
 
         if (numberOfQuestions <= 0) {
-            throw new IllegalArgumentException("Número de perguntas tem de ser maior que zero.");
+            throw new IllegalArgumentException(
+                    "Número de perguntas tem de ser maior que zero."
+            );
         }
 
         if (numberOfQuestions > quiz.size()) {
-            throw new IllegalArgumentException("Número de perguntas demasiado alto, número máximo: " + quiz.size());
+            throw new IllegalArgumentException(
+                    "Número de perguntas demasiado alto, número máximo: "
+                            + quiz.size()
+            );
         }
     }
 
@@ -171,7 +225,9 @@ public class Server {
             StringBuilder builder = new StringBuilder();
 
             for (int i = 0; i < GAME_CODE_LENGTH; i++) {
-                int index = ThreadLocalRandom.current().nextInt(GAME_CODE_CHARS.length());
+                int index = ThreadLocalRandom.current()
+                        .nextInt(GAME_CODE_CHARS.length());
+
                 builder.append(GAME_CODE_CHARS.charAt(index));
             }
 
