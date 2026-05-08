@@ -1,5 +1,3 @@
-package test;
-
 import client.Client;
 
 import static config.Constants.SERVER_IP;
