@@ -8,13 +8,16 @@ public record Player(String user, Team team) {
     }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) {
+    public boolean equals(Object object) {
+
+        if (this == object) {
             return true;
         }
-        if (!(o instanceof Player player)) {
+
+        if (!(object instanceof Player player)) {
             return false;
         }
+
         return user.equals(player.user);
     }
 

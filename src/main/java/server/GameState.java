@@ -1,39 +1,56 @@
 package server;
 
+import concurrency.ModifiedBarrier;
 import concurrency.ModifiedCountdownLatch;
 import model.*;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class GameState {
 
+    // Quiz
+
     private final Quiz quiz;
+
+    // Registries
 
     private final PlayerRegistry playerRegistry;
     private final ClientRegistry clientRegistry;
     private final AnswerRegistry answerRegistry;
 
+    // Game configuration
+
     private final int numberOfTeams;
     private final int playersPerTeam;
     private final int numberOfQuestions;
 
-    private ModifiedCountdownLatch latch;
+    // Synchronization
 
+    private ModifiedCountdownLatch latch;
+    private Map<Team, ModifiedBarrier> teamBarriers;
+
+    // Question state
+
+    private QuestionType currentQuestionType;
     private int currentQuestionIndex;
+
+    // Game state
+
     private boolean running;
 
     public GameState(int numberOfTeams, int playersPerTeam, Quiz quiz) {
-        this.quiz = quiz;
 
+        this.quiz = quiz;
         this.numberOfTeams = numberOfTeams;
         this.playersPerTeam = playersPerTeam;
         this.numberOfQuestions = quiz.size();
-
         this.playerRegistry = new PlayerRegistry(numberOfTeams, playersPerTeam);
         this.clientRegistry = new ClientRegistry();
         this.answerRegistry = new AnswerRegistry();
-
+        this.teamBarriers = new HashMap<>();
+        this.currentQuestionType = QuestionType.INDIVIDUAL;
         this.currentQuestionIndex = 0;
         this.running = false;
     }
@@ -88,9 +105,50 @@ public class GameState {
         this.latch = latch;
     }
 
+    // Team barriers
+
+    public synchronized void createTeamBarriers() {
+
+        teamBarriers = new HashMap<>();
+
+        for (Team team : getTeams()) {
+            teamBarriers.put(team, new ModifiedBarrier(team.getPlayers().size()));
+        }
+    }
+
+    public synchronized ModifiedBarrier getTeamBarrier(Team team) {
+        return teamBarriers.get(team);
+    }
+
+    public synchronized void releaseTeamBarriers() {
+
+        for (ModifiedBarrier barrier : teamBarriers.values()) {
+            barrier.release();
+        }
+    }
+
+    public synchronized void clearTeamBarriers() {
+        teamBarriers.clear();
+    }
+
+    // Question type
+
+    public synchronized QuestionType getCurrentQuestionType() {
+        return currentQuestionType;
+    }
+
+    public synchronized void setCurrentQuestionType(QuestionType currentQuestionType) {
+        this.currentQuestionType = currentQuestionType;
+    }
+
+    public synchronized boolean isTeamQuestion() {
+        return currentQuestionType == QuestionType.TEAM;
+    }
+
     // Answers
 
     public void registerAnswer(Player player, int answer) {
+
         ModifiedCountdownLatch currentLatch = getLatch();
 
         if (currentLatch == null) {
@@ -98,13 +156,7 @@ public class GameState {
         }
 
         int factor = currentLatch.countdown();
-
-        answerRegistry.registerAnswer(
-                player,
-                answer,
-                getCurrentQuestion(),
-                factor
-        );
+        answerRegistry.registerAnswer(player, answer, getCurrentQuestion(), factor);
     }
 
     public Map<Player, PlayerAnswer> getAnswers() {
@@ -118,6 +170,7 @@ public class GameState {
     // Questions
 
     public Question getCurrentQuestion() {
+
         if (currentQuestionIndex >= quiz.questions().size()) {
             return null;
         }
@@ -128,6 +181,7 @@ public class GameState {
     public void nextQuestion() {
         currentQuestionIndex++;
         clearAnswers();
+        clearTeamBarriers();
     }
 
     public int getCurrentQuestionIndex() {
@@ -148,11 +202,17 @@ public class GameState {
 
     @Override
     public String toString() {
+
         return "Equipas: " + numberOfTeams
-                + " | Jogadores/equipa: " + playersPerTeam
-                + " | Ligados: " + getConnectedPlayers()
-                + " | Perguntas: " + numberOfQuestions
-                + " | Pergunta atual: " + currentQuestionIndex
-                + " | Running: " + running;
+                + " | Jogadores/equipa: "
+                + playersPerTeam
+                + " | Ligados: "
+                + getConnectedPlayers()
+                + " | Perguntas: "
+                + numberOfQuestions
+                + " | Pergunta atual: "
+                + currentQuestionIndex
+                + " | Running: "
+                + running;
     }
 }
