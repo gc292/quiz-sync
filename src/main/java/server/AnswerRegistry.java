@@ -16,11 +16,9 @@ public class AnswerRegistry {
         if (player == null || question == null) {
             return;
         }
-
         if (answer < 0 || answer >= question.options().size()) {
             return;
         }
-
         if (currentAnswers.containsKey(player)) {
             return;
         }

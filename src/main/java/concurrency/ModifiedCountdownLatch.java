@@ -4,16 +4,10 @@ public class ModifiedCountdownLatch {
 
     private final int bonusFactor;
     private final int waitPeriod;
-
     private int bonusCount;
     private int count;
 
-    public ModifiedCountdownLatch(
-            int bonusFactor,
-            int bonusCount,
-            int waitPeriod,
-            int count
-    ) {
+    public ModifiedCountdownLatch(int bonusFactor, int bonusCount, int waitPeriod, int count) {
         this.bonusFactor = bonusFactor;
         this.bonusCount = bonusCount;
         this.waitPeriod = waitPeriod;
@@ -27,7 +21,6 @@ public class ModifiedCountdownLatch {
         }
 
         count--;
-
         int factor = 1;
 
         if (bonusCount > 0) {
@@ -42,16 +35,11 @@ public class ModifiedCountdownLatch {
         return factor;
     }
 
-    public synchronized void await()
-            throws InterruptedException {
-
-        long endTime =
-                System.currentTimeMillis() + waitPeriod;
+    public synchronized void await() throws InterruptedException {
+        long endTime = System.currentTimeMillis() + waitPeriod;
 
         while (count > 0) {
-
-            long remainingTime =
-                    endTime - System.currentTimeMillis();
+            long remainingTime = endTime - System.currentTimeMillis();
 
             if (remainingTime <= 0) {
                 break;

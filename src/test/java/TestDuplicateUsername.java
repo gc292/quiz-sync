@@ -15,7 +15,7 @@ public class TestDuplicateUsername {
                 Client client = new Client(
                         "localhost",
                         2424,
-                        "JOGO1",
+                        "UGLDQ8",
                         team,
                         username
                 );

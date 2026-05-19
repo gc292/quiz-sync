@@ -17,19 +17,28 @@ public class ClientWindow extends JFrame {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    // Client
+
     private final transient Client client;
+
+    // Question UI
 
     private final JLabel questionLabel;
     private final JButton[] optionButtons;
     private final JLabel timerLabel;
 
+    // Scoreboard UI
+
     private final JTable scoreTable;
     private final DefaultTableModel tableModel;
+
+    // Timer
 
     private int timeLeft;
     private Timer timer;
 
     public ClientWindow(Client client) {
+
         this.client = client;
 
         questionLabel = createQuestionLabel();
@@ -42,11 +51,18 @@ public class ClientWindow extends JFrame {
         setupWindow();
     }
 
+    // Window setup
+
     private void setupWindow() {
-        setTitle("IsKahoot!");
+
+        setTitle("IsKahoot! - " + client.getUsername() + " | Equipa: " + client.getTeam());
+
         setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
+
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
+
         setLocationRelativeTo(null);
+
         setLayout(new BorderLayout());
 
         add(buildQuestionPanel(), BorderLayout.CENTER);
@@ -56,6 +72,8 @@ public class ClientWindow extends JFrame {
 
         setVisible(true);
     }
+
+    // Components
 
     private JLabel createQuestionLabel() {
         JLabel label = new JLabel("", SwingConstants.CENTER);
@@ -69,11 +87,8 @@ public class ClientWindow extends JFrame {
         for (int i = 0; i < MAX_OPTIONS; i++) {
             JButton button = new JButton();
             button.setEnabled(false);
-
             final int answerIndex = i;
-
             button.addActionListener(_ -> sendAnswer(answerIndex));
-
             buttons[i] = button;
         }
 
@@ -101,9 +116,10 @@ public class ClientWindow extends JFrame {
         };
     }
 
+    // Panels
+
     private JPanel buildQuestionPanel() {
         JPanel panel = new JPanel(new GridLayout(MAX_OPTIONS + 1, 1));
-
         panel.add(questionLabel);
 
         for (JButton button : optionButtons) {
@@ -116,12 +132,13 @@ public class ClientWindow extends JFrame {
     private JPanel buildScoreboardPanel() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setPreferredSize(new Dimension(SCOREBOARD_WIDTH, WINDOW_HEIGHT));
-
         panel.add(new JScrollPane(scoreTable), BorderLayout.CENTER);
         panel.add(timerLabel, BorderLayout.SOUTH);
 
         return panel;
     }
+
+    // Answers
 
     private void sendAnswer(int answerIndex) {
         disableOptionButtons();
@@ -134,10 +151,13 @@ public class ClientWindow extends JFrame {
     }
 
     private void disableOptionButtons() {
+
         for (JButton button : optionButtons) {
             button.setEnabled(false);
         }
     }
+
+    // Timer
 
     private void resetTimer(int seconds) {
         timeLeft = seconds;
@@ -146,7 +166,6 @@ public class ClientWindow extends JFrame {
 
     private void startTimer() {
         stopTimer();
-
         timer = new Timer(1000, _ -> {
             timeLeft--;
             timerLabel.setText("Timer: " + timeLeft);
@@ -162,19 +181,20 @@ public class ClientWindow extends JFrame {
     }
 
     private void stopTimer() {
+
         if (timer != null) {
             timer.stop();
         }
     }
 
+    // Updates
+
     public void showQuestion(QuestionMessage question) {
         questionLabel.setText(question.question());
-
         List<String> options = question.options();
 
         for (int i = 0; i < MAX_OPTIONS; i++) {
             boolean hasOption = options != null && i < options.size();
-
             optionButtons[i].setText(hasOption ? options.get(i) : "");
             optionButtons[i].setEnabled(hasOption);
         }

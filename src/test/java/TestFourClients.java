@@ -5,13 +5,12 @@ import static config.Constants.SERVER_PORT;
 
 public class TestFourClients {
 
-    private static final String GAME_CODE = "XG5BT7";
+    private static final String GAME_CODE = "B868HY";
 
     static void main(String[] args) {
 
         connect("Ana", "A");
         connect("Bruno", "A");
-
         connect("Carlos", "B");
         connect("Diana", "B");
     }

@@ -3,6 +3,7 @@ package server;
 import messages.LoginMessage;
 import messages.LoginResponse;
 import messages.QuestionResponse;
+import model.Player;
 
 import java.io.EOFException;
 import java.io.IOException;
@@ -14,20 +15,26 @@ import java.util.logging.Logger;
 
 public class DealWithClient implements Runnable {
 
-    private static final Logger LOGGER =
-            Logger.getLogger(DealWithClient.class.getName());
+    private static final Logger LOGGER = Logger.getLogger(DealWithClient.class.getName());
+
+    // Connection
 
     private final Socket socket;
     private final Server server;
 
+    // Streams
+
     private ObjectInputStream in;
     private ObjectOutputStream out;
+
+    // Client state
 
     private String username;
     private GameState game;
     private boolean loggedIn;
 
     public DealWithClient(Socket socket, Server server) {
+
         this.socket = socket;
         this.server = server;
         this.loggedIn = false;
@@ -35,7 +42,9 @@ public class DealWithClient implements Runnable {
 
     @Override
     public void run() {
+
         try {
+
             openStreams();
 
             if (processLogin()) {
@@ -44,21 +53,33 @@ public class DealWithClient implements Runnable {
 
         } catch (SocketException | EOFException _) {
             LOGGER.info("Cliente desligou-se.");
-
         } catch (IOException | ClassNotFoundException exception) {
             LOGGER.warning("Erro no cliente: " + exception.getMessage());
 
         } finally {
+
             cleanup();
         }
     }
 
+    // Connection
+
     private void openStreams() throws IOException {
         out = new ObjectOutputStream(socket.getOutputStream());
         out.flush();
-
         in = new ObjectInputStream(socket.getInputStream());
     }
+
+    private void closeSocket() {
+
+        try {
+            socket.close();
+        } catch (IOException _) {
+            LOGGER.fine("Socket já estava fechado ou não foi possível fechar.");
+        }
+    }
+
+    // Login
 
     private boolean processLogin() throws IOException, ClassNotFoundException {
         Object message = in.readObject();
@@ -89,15 +110,16 @@ public class DealWithClient implements Runnable {
 
         loggedIn = true;
         game.addClient(this);
-
         send(new LoginResponse(true, "Ligação aceite"));
-
         server.tryStartGame(gameCode);
 
         return true;
     }
 
+    // Messages
+
     private void listenForMessages() throws IOException, ClassNotFoundException {
+
         while (!socket.isClosed()) {
             Object message = in.readObject();
             handleMessage(message);
@@ -105,25 +127,51 @@ public class DealWithClient implements Runnable {
     }
 
     private void handleMessage(Object message) {
+
         if (message instanceof QuestionResponse response) {
             handleQuestionResponse(response);
         }
     }
 
     private void handleQuestionResponse(QuestionResponse response) {
+
         if (!loggedIn || game == null) {
             return;
         }
 
-        game.registerAnswer(game.getPlayer(username), response.answerIndex());
+        Player player = game.getPlayer(username);
+
+        if (player == null) {
+            return;
+        }
+
+        game.registerAnswer(player, response.answerIndex());
+
+        if (game.isTeamQuestion()) {
+            waitForTeamBarrier(player);
+        }
     }
+
+    private void waitForTeamBarrier(Player player) {
+
+        try {
+            game.getTeamBarrier(player.team()).await();
+        } catch (InterruptedException _) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    // Sending
 
     public synchronized void send(Object object) throws IOException {
         out.writeObject(object);
         out.flush();
     }
 
+    // Cleanup
+
     private void cleanup() {
+
         if (loggedIn) {
             server.removeUsername(username);
 
@@ -133,13 +181,5 @@ public class DealWithClient implements Runnable {
         }
 
         closeSocket();
-    }
-
-    private void closeSocket() {
-        try {
-            socket.close();
-        } catch (IOException _) {
-            LOGGER.fine("Socket já estava fechado ou não foi possível fechar.");
-        }
     }
 }

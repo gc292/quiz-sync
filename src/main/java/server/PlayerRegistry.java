@@ -10,16 +10,19 @@ public class PlayerRegistry {
 
     private final List<Player> players = new ArrayList<>();
     private final List<Team> teams = new ArrayList<>();
-
     private final int maxTeams;
     private final int playersPerTeam;
 
     public PlayerRegistry(int maxTeams, int playersPerTeam) {
+
         this.maxTeams = maxTeams;
         this.playersPerTeam = playersPerTeam;
     }
 
+    // Players
+
     public synchronized boolean addPlayer(String username, String teamId) {
+
         if (isFull()) {
             return false;
         }
@@ -27,6 +30,7 @@ public class PlayerRegistry {
         Team team = findTeam(teamId);
 
         if (team == null) {
+
             if (teams.size() >= maxTeams) {
                 return false;
             }
@@ -40,33 +44,21 @@ public class PlayerRegistry {
         }
 
         Player player = new Player(username, team);
-
         players.add(player);
         team.addPlayer(player);
 
         return true;
     }
 
-    private Team findTeam(String teamId) {
-        for (Team team : teams) {
-            if (team.getId().equals(teamId)) {
-                return team;
-            }
-        }
-
-        return null;
-    }
-
-    public synchronized boolean isFull() {
-        return players.size() >= maxTeams * playersPerTeam;
-    }
-
     public synchronized Player getPlayer(String user) {
+
         for (Player player : players) {
+
             if (player.user().equals(user)) {
                 return player;
             }
         }
+
         return null;
     }
 
@@ -76,5 +68,25 @@ public class PlayerRegistry {
 
     public synchronized List<Team> getTeams() {
         return new ArrayList<>(teams);
+    }
+
+    // Teams
+
+    private Team findTeam(String teamId) {
+
+        for (Team team : teams) {
+
+            if (team.getId().equals(teamId)) {
+                return team;
+            }
+        }
+
+        return null;
+    }
+
+    // State
+
+    public synchronized boolean isFull() {
+        return players.size() >= maxTeams * playersPerTeam;
     }
 }
