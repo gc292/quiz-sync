@@ -1,30 +1,50 @@
 # IsKahoot
 
-Multiplayer quiz game inspired by Kahoot, developed in Java using a client-server architecture with TCP sockets and Swing GUI.
+Distributed multiplayer quiz game inspired by Kahoot, developed in Java using a client-server architecture with TCP sockets, multithreading, custom synchronization primitives, and a Swing graphical interface.
 
 ---
 
 # Features
 
-- Multiplayer quiz system
-- Dynamic game creation
-- Team-based gameplay
-- Individual and team questions
-- Bonus points for fastest answers
-- Real-time scoreboard
-- Multiple simultaneous games
-- Swing graphical interface
-- Multithreaded server architecture
+* Multiplayer quiz system
+* Dynamic game creation through server TUI
+* Multiple simultaneous games
+* Team-based gameplay
+* Individual and team question modes
+* Bonus points for fastest answers
+* Real-time scoreboard updates
+* JSON-based quiz loading
+* Swing graphical user interface
+* Dedicated thread per client
+* Dedicated thread per game
+* ThreadPool for limiting concurrent games
+* Custom synchronization mechanisms:
+
+  * ModifiedCountdownLatch
+  * ModifiedBarrier
+
+---
+
+# Concurrency Concepts Used
+
+* Threads
+* Synchronization with `synchronized`
+* `wait()` / `notifyAll()`
+* Custom CountdownLatch
+* Custom Barrier
+* ThreadPool (`ExecutorService`)
+* Shared state protection
+* Concurrent client handling
 
 ---
 
 # Technologies
 
-- Java 25
-- Maven
-- TCP Sockets
-- Swing
-- Gson
+* Java 25
+* Maven
+* TCP Sockets
+* Swing
+* Gson
 
 ---
 
@@ -48,6 +68,51 @@ src
 └── test
     └── java
 ```
+
+---
+
+# Architecture Overview
+
+## Server
+
+The server is responsible for:
+
+* Managing active games
+* Accepting client connections
+* Validating usernames and teams
+* Coordinating game execution
+* Synchronizing rounds and scoreboards
+
+Each connected player is handled by a dedicated `DealWithClient` thread.
+
+Each game is managed independently by a `GameHandler`.
+
+---
+
+## GameState
+
+Each game is represented by a `GameState`, which stores:
+
+* Players
+* Teams
+* Connected clients
+* Current question
+* Answers
+* Synchronization primitives
+* Game status
+
+---
+
+## Client
+
+The client:
+
+* Connects to the server
+* Receives questions and scoreboards
+* Sends answers
+* Displays the GUI and timer
+
+Communication is performed using Java object streams.
 
 ---
 
@@ -83,11 +148,37 @@ java -cp target/classes client.ClientMain localhost 2424 ABC123 A Guilherme
 
 ---
 
-# Maven Dependency Management
+# Server Commands
 
-Dependencies are automatically handled through Maven.
+Inside the server terminal:
 
-No manual jar configuration is required.
+## Create new game
+
+```text
+new <numberOfTeams> <playersPerTeam> <numberOfQuestions>
+```
+
+Example:
+
+```text
+new 2 2 5
+```
+
+---
+
+## List active games
+
+```text
+list
+```
+
+---
+
+## Shutdown server
+
+```text
+quit
+```
 
 ---
 
@@ -99,6 +190,49 @@ Quiz questions are stored in:
 src/main/resources/quizzes.json
 ```
 
+Questions are loaded dynamically using Gson.
+
+---
+
+# Game Logic
+
+## Individual Questions
+
+* Players answer independently
+* First players to answer receive bonus points
+* Round ends when:
+
+  * all players answer
+  * or timeout expires
+
+Synchronization is implemented using a custom `ModifiedCountdownLatch`.
+
+---
+
+## Team Questions
+
+* Players answer individually
+* Team score is only calculated after:
+
+  * all team members answer
+  * or timeout expires
+
+Synchronization is implemented using a custom `ModifiedBarrier`.
+
+---
+
+# ThreadPool
+
+The server uses a fixed thread pool:
+
+```java
+Executors.newFixedThreadPool(MAX_RUNNING_GAMES)
+```
+
+This limits the number of simultaneously running games to 5.
+
+Additional games remain queued until a thread becomes available.
+
 ---
 
 # Class Diagram
@@ -109,4 +243,4 @@ src/main/resources/quizzes.json
 
 # Author
 
-- Guilherme Caria
+Guilherme Caria
