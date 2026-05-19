@@ -237,7 +237,7 @@ Additional games remain queued until a thread becomes available.
 
 # Class Diagram
 
-![Class Diagram](lib/Class_Diagrams/Class_Diagram_7-5-26.png)
+![Class Diagram](lib/Class_Diagrams/Class_Diagram_19-5-26.png)
 
 ---
 
