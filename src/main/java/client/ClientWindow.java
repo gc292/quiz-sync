@@ -55,7 +55,7 @@ public class ClientWindow extends JFrame {
 
     private void setupWindow() {
 
-        setTitle("IsKahoot! - " + client.getUsername() + " | Equipa: " + client.getTeam());
+        setTitle("QuizSync - " + client.getUsername() + " | Equipa: " + client.getTeam());
 
         setSize(WINDOW_WIDTH, WINDOW_HEIGHT);
 
