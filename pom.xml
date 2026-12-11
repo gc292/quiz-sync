@@ -7,8 +7,10 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>pt.iscte</groupId>
-    <artifactId>IsKahoot</artifactId>
+    <artifactId>quiz-sync</artifactId>
     <version>1.0</version>
+    <name>QuizSync</name>
+    <description>Multiplayer team quiz with a Java TCP server and Swing clients.</description>
 
     <properties>
         <maven.compiler.source>25</maven.compiler.source>
@@ -24,5 +26,26 @@
         </dependency>
 
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.7.0</version>
+                <executions>
+                    <execution>
+                        <id>runtime-dependencies</id>
+                        <phase>package</phase>
+                        <goals><goal>copy-dependencies</goal></goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <outputDirectory>${project.build.directory}/lib</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 
 </project>

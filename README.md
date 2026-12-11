@@ -1,246 +1,123 @@
-# IsKahoot
+# QuizSync
 
-Distributed multiplayer quiz game inspired by Kahoot, developed in Java using a client-server architecture with TCP sockets, multithreading, custom synchronization primitives, and a Swing graphical interface.
+[![Build](https://github.com/gc292/quiz-sync/actions/workflows/build.yml/badge.svg)](https://github.com/gc292/quiz-sync/actions/workflows/build.yml)
 
----
+A multiplayer quiz game written in Java, originally developed as IsKahoot at
+ISCTE. Players join a game by code, answer questions in a Swing client and compete
+in teams. A TCP server handles connections and coordinates timed rounds across
+multiple games.
 
-# Features
+The main focus is concurrency: each client has its own handler, games run in a
+bounded thread pool, and custom synchronization primitives coordinate answers
+and scoring.
 
-* Multiplayer quiz system
-* Dynamic game creation through server TUI
-* Multiple simultaneous games
-* Team-based gameplay
-* Individual and team question modes
-* Bonus points for fastest answers
-* Real-time scoreboard updates
-* JSON-based quiz loading
-* Swing graphical user interface
-* Dedicated thread per client
-* Dedicated thread per game
-* ThreadPool for limiting concurrent games
-* Custom synchronization mechanisms:
+![A timed question in the Swing client](docs/images/quiz-round.png)
 
-  * ModifiedCountdownLatch
-  * ModifiedBarrier
+## Playing a game
 
----
+The server operator creates a game with a team count, players per team and number
+of questions. It starts when all places are filled. Rounds alternate between
+individual and team questions, with 15 seconds to answer and a scoreboard update
+after each round.
 
-# Concurrency Concepts Used
+In individual rounds, the first two submitted answers receive a multiplier if
+correct. In team rounds, a team gets a bonus when every member answers correctly.
+Up to five games run at once; additional full games wait in the executor queue.
 
-* Threads
-* Synchronization with `synchronized`
-* `wait()` / `notifyAll()`
-* Custom CountdownLatch
-* Custom Barrier
-* ThreadPool (`ExecutorService`)
-* Shared state protection
-* Concurrent client handling
+## Build and run
 
----
-
-# Technologies
-
-* Java 25
-* Maven
-* TCP Sockets
-* Swing
-* Gson
-
----
-
-# Project Structure
-
-```text
-src
-├── main
-│   ├── java
-│   │   ├── client
-│   │   ├── concurrency
-│   │   ├── config
-│   │   ├── messages
-│   │   ├── model
-│   │   ├── parser
-│   │   └── server
-│   │
-│   └── resources
-│       └── quizzes.json
-│
-└── test
-    └── java
-```
-
----
-
-# Architecture Overview
-
-## Server
-
-The server is responsible for:
-
-* Managing active games
-* Accepting client connections
-* Validating usernames and teams
-* Coordinating game execution
-* Synchronizing rounds and scoreboards
-
-Each connected player is handled by a dedicated `DealWithClient` thread.
-
-Each game is managed independently by a `GameHandler`.
-
----
-
-## GameState
-
-Each game is represented by a `GameState`, which stores:
-
-* Players
-* Teams
-* Connected clients
-* Current question
-* Answers
-* Synchronization primitives
-* Game status
-
----
-
-## Client
-
-The client:
-
-* Connects to the server
-* Receives questions and scoreboards
-* Sends answers
-* Displays the GUI and timer
-
-Communication is performed using Java object streams.
-
----
-
-# Build
-
-Compile the project with Maven:
+Use **JDK 25** and Maven. Run commands from the repository root, since the server
+reads the quiz JSON from `src/main/resources/quizzes.json`.
 
 ```bash
+git clone git@github.com:gc292/quiz-sync.git
+cd quiz-sync
 mvn clean package
+java -cp "target/classes:target/lib/*" server.ServerMain
 ```
 
----
+On Windows, replace the classpath separator `:` with `;`:
 
-# Run Server
-
-```bash
-java -cp target/classes server.ServerMain
+```powershell
+java -cp "target/classes;target/lib/*" server.ServerMain
 ```
 
----
+The build copies Gson into `target/lib/`. A classpath containing only
+`target/classes` will not load the quiz parser's dependency.
 
-# Run Client
-
-```bash
-java -cp target/classes client.ClientMain <IP> <PORT> <GAME_CODE> <TEAM> <USERNAME>
-```
-
-Example:
-
-```bash
-java -cp target/classes client.ClientMain localhost 2424 ABC123 A Guilherme
-```
-
----
-
-# Server Commands
-
-Inside the server terminal:
-
-## Create new game
-
-```text
-new <numberOfTeams> <playersPerTeam> <numberOfQuestions>
-```
-
-Example:
+In the server terminal, create a game with two teams, two players per team and
+five questions:
 
 ```text
 new 2 2 5
 ```
 
----
+Copy the generated game code. In separate terminals, start four clients, replacing
+`ABC123` with that code:
 
-## List active games
-
-```text
-list
+```bash
+java -cp "target/classes:target/lib/*" client.ClientMain localhost 2424 ABC123 A Ana
+java -cp "target/classes:target/lib/*" client.ClientMain localhost 2424 ABC123 A Bruno
+java -cp "target/classes:target/lib/*" client.ClientMain localhost 2424 ABC123 B Carlos
+java -cp "target/classes:target/lib/*" client.ClientMain localhost 2424 ABC123 B Diana
 ```
 
----
+The client opens a Swing window, so it needs a graphical desktop. The server
+listens on TCP port **2424**. Use `list` to inspect games and `quit` to stop it.
+Other limits and timings are defined in
+[Constants.java](src/main/java/config/Constants.java).
 
-## Shutdown server
+## How the server is organized
 
-```text
-quit
+```mermaid
+flowchart LR
+    Clients[Swing clients] -->|TCP object streams| Handlers[Client handlers]
+    TUI[Server terminal] --> Server
+    Handlers --> Server
+    Server --> Pool[Game executor: 5 workers]
+    Pool --> Games[GameHandler / GameState]
+    Games --> Sync[Round latch and team barriers]
+    Games -->|questions and scores| Handlers
 ```
 
----
+| Package | Responsibility |
+| --- | --- |
+| `client` | Connection handling, Swing interface and timer |
+| `server` | Login, game lifecycle, answers and score calculation |
+| `concurrency` | Custom countdown latch and one-round team barrier |
+| `messages` | Serializable requests and responses |
+| `model` | Players, teams, questions and quiz data |
+| `parser` | JSON loading with Gson |
 
-# Quiz File
+`ModifiedCountdownLatch` assigns the first-answer multiplier and lets the game
+thread wait for all answers or the deadline. `ModifiedBarrier` holds team answer
+handlers until the team has answered or the game thread releases them at timeout.
+Both use `synchronized`, `wait()` and `notifyAll()`.
 
-Quiz questions are stored in:
+[Class diagram](lib/Class_Diagrams/Class_Diagram_19-5-26.png)
 
-```text
-src/main/resources/quizzes.json
+## Checks
+
+```bash
+mvn clean package
+python3 scripts/smoke_test.py
 ```
 
-Questions are loaded dynamically using Gson.
+GitHub Actions compiles the main code and manual client launchers, then runs a
+headless smoke check covering server startup, JSON loading, game creation,
+listing and shutdown. It does not exercise Swing or multiplayer timing.
 
----
+The classes in `src/test/java/` are manual launchers, not assertion-based tests.
+They require a running server, a graphical desktop and game codes that match the
+current session. See [manual scenarios](docs/testing.md).
 
-# Game Logic
+## Scope
 
-## Individual Questions
+Games and scores live in memory. Communication uses Java object serialization;
+there is no account system, encryption or persistent leaderboard. The fixed pool
+limits active games, while its queue and the per-client handler count are not
+bounded. This is a coursework implementation for a local or trusted network.
 
-* Players answer independently
-* First players to answer receive bonus points
-* Round ends when:
+## Author
 
-  * all players answer
-  * or timeout expires
-
-Synchronization is implemented using a custom `ModifiedCountdownLatch`.
-
----
-
-## Team Questions
-
-* Players answer individually
-* Team score is only calculated after:
-
-  * all team members answer
-  * or timeout expires
-
-Synchronization is implemented using a custom `ModifiedBarrier`.
-
----
-
-# ThreadPool
-
-The server uses a fixed thread pool:
-
-```java
-Executors.newFixedThreadPool(MAX_RUNNING_GAMES)
-```
-
-This limits the number of simultaneously running games to 5.
-
-Additional games remain queued until a thread becomes available.
-
----
-
-# Class Diagram
-
-![Class Diagram](lib/Class_Diagrams/Class_Diagram_19-5-26.png)
-
----
-
-# Author
-
-Guilherme Caria
+Guilherme Caria. The original IsKahoot history is preserved in this repository.
