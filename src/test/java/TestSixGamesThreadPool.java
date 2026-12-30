@@ -6,21 +6,15 @@ public class TestSixGamesThreadPool {
     private static final int PORT = 2424;
 
     static void main(String[] args) throws Exception {
+        if (args.length != 6) {
+            throw new IllegalArgumentException("Expected 6 game codes");
+        }
 
-        String[] gameCodes = {
-                "05NVR0",
-                "JMKSDH",
-                "ZDG3OZ",
-                "C0ZP1X",
-                "OHMSAD",
-                "9J5LQ2"
-        };
-
-        for (int i = 0; i < gameCodes.length; i++) {
+        for (int i = 0; i < args.length; i++) {
             int userNumber = i + 1;
 
             new Thread(() -> startClient(
-                    gameCodes[userNumber - 1],
+                    args[userNumber - 1],
                     "1",
                     "user" + userNumber
             )).start();

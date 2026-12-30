@@ -200,6 +200,13 @@ public class GameState {
 
     // Info
 
+    private String status() {
+        if (!running) {
+            return "A aguardar jogadores";
+        }
+        return getLatch() == null ? "Em fila" : "Em jogo";
+    }
+
     @Override
     public String toString() {
 
@@ -212,7 +219,7 @@ public class GameState {
                 + numberOfQuestions
                 + " | Pergunta atual: "
                 + currentQuestionIndex
-                + " | Running: "
-                + running;
+                + " | Estado: "
+                + status();
     }
 }

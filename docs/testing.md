@@ -13,22 +13,31 @@ Build with `mvn clean package` and start the server as shown in the
 5. Leave a question unanswered and check that play continues after the deadline.
 6. Finish the quiz and check the final scoreboard.
 
-`TestFourClients` can open all four clients, after editing its `GAME_CODE`.
-The normal client commands avoid changing source files.
+To open all four clients at once, replace `ABC123` with the server's game code.
+
+```bash
+java -cp "target/test-classes:target/classes:target/lib/*" TestFourClients ABC123
+```
 
 ## Duplicate username
 
 Create a game with spare places and connect a client. Attempt another connection
 with the same username. The second connection should be rejected.
-`TestDuplicateUsername` is a launcher for this scenario; its game code is hardcoded
-and must be updated for the current server session.
+
+```bash
+java -cp "target/test-classes:target/classes:target/lib/*" TestDuplicateUsername ABC123
+```
 
 ## Executor queue
 
 Create six games with `new 1 1 2`, then connect one player to each. Five should
-start while the sixth waits. Complete one active game and check that the queued
-game starts. `TestSixGamesThreadPool` launches these connections after its array
-of game codes is updated.
+start while the sixth waits. Use `list` to check for five entries marked
+`Em jogo` and one marked `Em fila`. Complete one active game and check that the queued
+game starts. Pass the six codes in creation order.
+
+```bash
+java -cp "target/test-classes:target/classes:target/lib/*" TestSixGamesThreadPool CODE01 CODE02 CODE03 CODE04 CODE05 CODE06
+```
 
 The Maven build compiles these launchers but does not execute their `main`
 methods as automated tests. The CI smoke check covers server commands only.
