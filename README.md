@@ -1,6 +1,9 @@
 # QuizSync
 
 [![Build](https://github.com/gc292/quiz-sync/actions/workflows/build.yml/badge.svg)](https://github.com/gc292/quiz-sync/actions/workflows/build.yml)
+![Java 25](https://img.shields.io/badge/Java-25-B54A21)
+![Swing GUI](https://img.shields.io/badge/Swing-GUI-355C91)
+![TCP Sockets](https://img.shields.io/badge/TCP-Sockets-176557)
 
 A multiplayer team quiz built with **Java, TCP sockets and Swing**. Each player
 connects to a game by code. The server runs up to five games concurrently,
